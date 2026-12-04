@@ -1,0 +1,9 @@
+#Ignora arquivos de ambiente e senhas
+config/.env
+*.env
+
+#Ignora logs de erro internos e dependências futuras
+/logs/
+/vendor/
+.DS_Store
+Thumbs.db

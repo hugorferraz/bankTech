@@ -1,0 +1,14 @@
+#1. Impede que o navegador liste os arquivos de qualquer pasta sem index.php
+Options -Indexes
+
+#2. Bloqueia acesso direto a arquivos ocultos (como .env, .git, .htaccess)
+<FilesMatch "^\.">
+    Require all denied
+</FilesMatch>
+
+#3. Ativa o motor de reescrita de URL do Apache e redireciona tudo para /public
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteRule ^$ public/ [L]
+    RewriteRule (.*) public/$1 [L]
+</IfModule>
