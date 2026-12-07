@@ -21,7 +21,7 @@
         Seguranca::inicializar();
 
         //Carrega as credenciais isoladas e testa a instância única do PDO
-        envLoader::load(dirname(__DIR__) . '/config/.env');
+        EnvLoader::load(dirname(__DIR__) . '/config/.env');
 
         //Captura a rota solicitada via query string (padrão: login ou dashboard se já logado)
         $rotaPadrao = AutenticacaoService::estaAutenticado() ? 'dashboard' : 'login';
