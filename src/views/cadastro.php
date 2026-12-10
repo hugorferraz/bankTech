@@ -50,7 +50,7 @@
                                 <input type="password" class="form-control" id="senha" name="senha" minLenght="8" required>
                             </div>
 
-                            <button type="submit" class="btn btn-sucess w-100 fw-semibold">Cadastrar</button>
+                            <button type="submit" class="btn btn-success w-100 fw-semibold">Cadastrar</button>
                         </form>
 
                         <hr class="my-4">

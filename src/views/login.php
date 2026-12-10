@@ -60,7 +60,7 @@
 
                         <hr class="my-4">
                         <p class="text-center small mb-0">
-                            Registre-se aqui <a href="/rota=cadastro" class="text-decoration-none">Criar conta</a>
+                            Registre-se aqui <a href="/?rota=cadastro" class="text-decoration-none">Criar conta</a>
                         </p>
                     </div>
                 </div>

@@ -45,6 +45,15 @@
                 this->redirecionar('/?rota=cadastro');
 
             } catch (Throwable $e){
+                //Grava a exceção real no log
+                $logDir = dirname(__DIR__, 2) . '/logs';
+                if(is_dir($logDir)) {
+                    error_log(
+                        sprintf("[%s] Erro no cadastro: %s em %s:%d\n", date('Y-m-d H:i:s'), $e->getMessage(), $e->getFile(), $e->getLine()),
+                        3, $logDir . '/app.log'
+                    );
+                }
+
                 //Erros inesperados (como falha de banco) são ocultados com mensagem genérica
                 $_SESSION['flash_erro'] = 'Ocorreu um erro interno ao processar seu cadastro.';
                 $this->redirecionar('/?rota=cadastro');

@@ -84,7 +84,7 @@
 
         //Valida o token CSRF recebido em formulários ou headers de API
         //Usa hash_equals() para prevenir ataques de temporização (Timing Attacks)
-        public static function validarTokensCsrf(?string $tokenRecebido) : void{
+        public static function validarTokenCsrf(?string $tokenRecebido) : void{
             $tokenSessao = $_SESSION['csrf_token'] ?? '';
 
             if (!is_string($tokenRecebido) || $tokenSessao === '' || !hash_equals($tokenSessao, $tokenRecebido)){
