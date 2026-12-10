@@ -20,7 +20,7 @@
     <title>BankTech - Login</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
 </head>
-<body class="bg-light d-flex align-items-center win-vh-100">
+<body class="bg-light d-flex align-items-center min-vh-100">
     <div class="container">
         <div class="row justify-content-center">
             <div class="col-md-5 col-lg-4">
@@ -30,13 +30,13 @@
                         <p class="text-center text-muted small mb-4">Controle Financeiro Pessoal</p>
 
                         <?php if ($erro !== null): ?>
-                            <div class="alert-danger py-2 small" role="alert">
+                            <div class="alert alert-danger py-2 small" role="alert">
                                 <?= Seguranca::escapar($erro) ?>
                             </div>
                         <?php endif; ?>
 
                         <?php if ($sucesso !== null): ?>
-                            <div class="alert alert-sucess py-2 small" role="alert">
+                            <div class="alert alert-success py-2 small" role="alert">
                                 <?= Seguranca::escapar($sucesso) ?>
                             </div>
                         <?php endif; ?>

@@ -69,7 +69,7 @@
         //Obrigatório chamar imediamente após o login bem-sucedido (anti-Session Fixation).
         public static function regenerarSessao() : void {
             if (session_status() === PHP_SESSION_ACTIVE) {
-                session_regenate_id(true);
+                session_regenerate_id(true);
             }
         }
 

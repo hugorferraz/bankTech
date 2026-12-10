@@ -86,6 +86,14 @@
                 $this->redirecionar('/?rota=login');
 
             } catch (Throwable $e) {
+            $logDir = dirname(__DIR__, 2) . '/logs';
+            if (is_dir($logDir)) {
+                error_log(
+                    sprintf("[%s] Erro no login: %s em %s:%d\n", date('Y-m-d H:i:s'), $e->getMessage(), $e->getFile(), $e->getLine()),
+                    3,
+                    $logDir . '/app.log'
+                );
+            }
                 $_SESSION['flash_erro'] = 'Não foi possível validar seu acesso no momento.';
                 $this->redirecionar('/?rota=login');
             }

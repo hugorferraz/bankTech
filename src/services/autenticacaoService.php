@@ -62,7 +62,7 @@
             $hashParaComparar = $usuario['senha'] ?? '$argon2id$v=19$m=65536,t=4,p=1$c2FsdGZpY3RpY2lvMTIzNA$hashficticioparatimingattack00000000000';
             $senhaValida = password_verify($senha, $hashParaComparar);
 
-            if ($usuario === null || $senhaValida){
+            if ($usuario === null || !$senhaValida){
                 throw new RuntimeException('E-mail ou senha inválidos!');
             }
 
@@ -77,7 +77,7 @@
 
             //Armazena apenas o essencial na sessão do servidor
             $_SESSION['usuario_id'] = (int) $usuario['id'];
-            $_SESSION['usuario-nome'] = $usuario['nome'];
+            $_SESSION['usuario_nome'] = $usuario['nome'];
         }
 
         //Encerra a sessão completamente (limpa memória, invalida cookie e destrói arquivo no servidor)
