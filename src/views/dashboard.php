@@ -3,7 +3,7 @@
 
     use BankTech\Security\Seguranca;
 
-    $nomeUsuario = $_SESSION['usario_nome'] ?? 'Usuário';
+    $nomeUsuario = $_SESSION['usuario_nome'] ?? 'Usuário';
     $tokenCsrf = Seguranca::gerarTokenCsrf();
 ?>
 <!DOCTYPE html>
