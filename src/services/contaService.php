@@ -2,6 +2,7 @@
     declare(strict_types=1);
     namespace BankTech\Services;
     use BankTech\Repositories\ContaRepository;
+    use BankTech\Security\ValidadorPix;
     use InvalidArgumentException;
     use RuntimeException;
 
@@ -53,28 +54,35 @@
         }
 
         //Valida os dados e cadastra uma nova conta para o usuário
-        public function criarConta(string $nomeBanco, string $tipo, ?string $chaveBanco, string $saldoInicialBruto) : int {
+        public function criarConta(string $nomeBanco, string $tipo, ?string $tipoChave, ?string $chaveBanco, string $saldoInicialBruto) : int {
             $usuarioId = AutenticacaoService::getUsuarioIdLogado();
             $nomeLimpo = $this->validarNomeBanco($nomeBanco);
             $tipoLimpo = $this->validarTipo($tipo);
-            $chaveLimpa = $this->normalizarChaveBanco($chaveBanco);
+            $pixValidado = ValidadorPix::validarENormalizar($chaveBanco, $tipoChave);
             $saldoFormatado = $this->normalizarValorMonetario($saldoInicialBruto);
+
+            $tipoChaveFinal = $pixValidado['tipo'] ?? null;
+            $chaveBancoFinal = $pixValidado['chave'] ?? null;
 
             return $this->contaRepository->criar(
                 $usuarioId,
                 $nomeLimpo,
                 $tipoLimpo,
-                $chaveLimpa,
+                $tipoChaveFinal,
+                $chaveBancoFinal,
                 $saldoFormatado
             );
         }
 
         //Atualiza os dados cadastrais de uma conta do usuário logado
-        public function atualizarConta(int $contaId, string $nomeBanco, string $tipo, ?string $chaveBanco) : void {
+        public function atualizarConta(int $contaId, string $nomeBanco, string $tipo, ?string $tipoChave, ?string $chaveBanco) : void {
             $usuarioId = AutenticacaoService::getUsuarioLogado();
             $nomeLimpo = $this->validarNomeBanco($nomeBanco);
             $tipoLimpo = $this->validarTipo($tipo);
-            $chaveLimpa = $this->normalizarChaveBanco($chaveBanco);
+            $pixValidado = ValidadorPix::validarENormalizar($chaveBanco, $tipoChave);
+
+            $tipoChaveFinal = $pixValidado['tipo'] ?? null;
+            $chaveBancoFinal = $pixValidado['chave'] ?? null;
 
             //Garante que a conta existe e pertence ao usuário antes de atualizar
             $this->obterMinhaConta($contaId);
@@ -84,7 +92,8 @@
                 $usuarioId,
                 $nomeLimpo,
                 $tipoLimpo,
-                $chaveLimpa
+                $tipoChaveFinal,
+                $chaveBancoFinal
             );
         }
 
