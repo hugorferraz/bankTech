@@ -1,6 +1,6 @@
 <?php
     declare(strict_types=1);
-    namespace BankTech\Sercices;
+    namespace BankTech\Services;
     use BankTech\Repositories\ContaRepository;
     use InvalidArgumentException;
     use RuntimeException;
