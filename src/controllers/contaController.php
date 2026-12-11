@@ -27,10 +27,11 @@
 
                 $nomeBanco = is_string($_POST['nome_banco'] ?? null) ? $_POST['nome_banco'] : '';
                 $tipo = is_string($_POST['tipo'] ?? null) ? $_POST['tipo'] : '';
+                $tipoChave = is_string($_POST['tipo_chave'] ?? null) ? $_POST['tipo_chave'] : null;
                 $chaveBanco = is_string($_POST['chave_banco'] ?? null) ? $_POST['chave_banco'] : null;
                 $saldoInicial = is_string($_POST['saldo_inicial'] ?? null) ? $_POST['saldo_inicial'] : '';
 
-                $this->contaService->criarConta($nomeBanco, $tipo, $chaveBanco, $saldoInicial);
+                $this->contaService->criarConta($nomeBanco, $tipo, $tipoChave, $chaveBanco, $saldoInicial);
 
                 $_SESSION['flash_sucesso'] = 'Conta cadastrada com sucesso!';
                 $this->redirecionar('/?rota=dashboard');
@@ -42,13 +43,13 @@
             } catch (Throwable $e) {
                 $this->registrarLogErro('Erro ao criar conta', $e);
                 $_SESSION['flash_erro'] = 'Ocorreu um erro interno ao cadastrar a conta.';
-                $this->redirecionar('?rota=dashboard');
+                $this->redirecionar('/?rota=dashboard');
             }
         }
 
         //Processa o formulário de edição cadastral de uma conta existente
         public function editar() : void {
-            if ($_SERVER[REQUEST_METHOD] !== 'POST') {
+            if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
                 $this->redirecionar('/?rota=dashboard');
             }
 
@@ -59,13 +60,14 @@
                 $contaId = filter_input(INPUT_POST, 'conta_id', FILTER_VALIDATE_INT);
                 $nomeBanco = is_string($_POST['nome_banco'] ?? null) ? $_POST['nome_banco'] : '';
                 $tipo = is_string($_POST['tipo'] ?? null) ? $_POST['tipo'] : '';
+                $tipoChave = is_string($_POST['tipo_chave'] ?? null) ? $_POST['tipo_chave'] : null;
                 $chaveBanco = is_string($_POST['chave_banco'] ?? null) ? $_POST['chave_banco'] :null;
 
                 if ($contaId === false || $contaId === null) {
                     throw new InvalidArgumentException('Conta selecionada inválida');
                 }
 
-                $this->contaService->atualizarConta($contaId, $nomeBanco, $tipo, $chaveBanco);
+                $this->contaService->atualizarConta($contaId, $nomeBanco, $tipo, $tipoChave, $chaveBanco);
 
                 $_SESSION['flash_sucesso'] = 'Dados da conta atualizados com sucesso!';
                 $this->redirecionar('/?rota=dashboard');
