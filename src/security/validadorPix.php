@@ -112,6 +112,114 @@
         }
 
         private static function validarAleatoria(string $valor) : string {
-            
+            $limpo = mb_strtolower(trim($valor));
+            if (preg_match('/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/', $limpo) !== 1) {
+                throw new InvalidArgumentException('Chave Pix aleatória inválida!');
+            }
+            return $limpo;
+        }
+
+
+        private static function validarCpf(string $valor) : string {
+            $digitos = preg_replace('/\D+/', '', $valor) ?? '';
+            if (!self::isCpfValido($digitos)) {
+                throw new InvalidArgumentException('CPF informado na chave Pix inválido!');
+            }
+            return $digitos;
+        }
+
+        private static function validarCnpj(string $valor) : string {
+            $digitos = preg_replace('/\D+/', '', $valor) ?? '';
+            if (!self::isCnpjValido($digitos)) {
+                throw new InvalidArgumentException('CNPJ informado na chave Pix inválido!');
+            }
+            return $digitos;
+        }
+
+        private static function validarTelefone(string $valor) : string {
+            $digitos = preg_replace('/\D+/', '', $valor) ?? '';
+            $len = strlen($digitos);
+
+            if (($len === 12 || $len === 13) && str_starts_with($digitos, '55')) {
+                $semDdi = substr($digitos, 2);
+                if (self::isTelefoneBrSemDdiValido($semDdi)) {
+                    return '+55' . $digitos;
+                }
+            }
+
+            if (($len === 10 || $len === 11) && self::isTelefoneBrSemDdiValido($digitos)) {
+                return '+55' . $digitos;
+            }
+
+            throw new InvalidArgumentException('Telefone inválido para a chave Pix');
+        }
+
+        private static function isCpfValido(string $digits) : bool {
+            if (strlen($digits) !== 11 || preg_match('/^(\d)\1{10}$/', $digits) === 1) {
+                return false;
+            }
+
+            for ($$t = 9; $t < 11; $t++) {
+                $soma = 0;
+                for ($i = 0; $i < $t; $i++) {
+                    $soma += (int) $digits[$i] * (($t + 1) - $i);
+                }
+                $resto = ($soma * 10) % 11;
+                $digito = ($resto === 10) ? 0 : $resto;
+
+                if ((int) $digits[$t] !== $digito) {
+                    return false;
+                }
+            }
+
+            return true;
+        }
+
+        private static function inCnpjValido(string $digits) : bool {
+            if (strlen($digits) !== 14 || preg_match('/^(\d)\1{13}$/', $digits) === 1) {
+                return false;
+            }
+
+            $pesos1 = [5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2];
+            $pesos2 = [6, 5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2];
+
+            $soma = 0;
+            for($i = 0; $i < 12; $i++) {
+                $soma += (int) $digits[$i] * $pesos1[$i];
+            }
+            $resto = $soma % 11;
+            $digito1 = $resto < 2 ? 0 : 11 - $resto;
+
+            if ((int) $digits[12] !== $digito1) {
+                return false;
+            }
+
+            $soma = 0;
+            for($i = 0; $i < 13; $i++) {
+                $soma += (int) $digits[$i] * $pesos2[$i];
+            }
+            $resto = $soma % 11;
+            $digito2 = $resto < 2 ? 0 : 11 - $resto;
+
+            return (int) $digits[13] === $digito2;
+        }
+
+        private static function isTelefoneBrSemDdiValido(string $digits) : bool {
+            $len = strlen($digits);
+            if ($len !== 10 && $len !== 11) {
+                return false;
+            }
+
+            $ddd = (int) substr($digits, 0, 2);
+            if (!in_array($ddd, self::DDDS_VALIDOS, true)) {
+                return false;
+            }
+
+            if ($len === 11) {
+                return $digits[2] === '9';
+            }
+
+            //Telefone fixo (10 dígitos): primeiro código após o DDD entre 2 e 5
+            return in_array($digits[2], ['2', '3', '4', '5'], true);
         }
     }
