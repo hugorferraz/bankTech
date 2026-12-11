@@ -64,6 +64,19 @@
             $tipoChaveFinal = $pixValidado['tipo'] ?? null;
             $chaveBancoFinal = $pixValidado['chave'] ?? null;
 
+            if ($chaveBancoFinal !== null) {
+                $contaExistente = $this->contaRepository->buscarPorChavePixEUsuario(
+                    $chaveBancoFinal,
+                    $usuarioId
+                );
+                
+                if ($chaveBancoFinal !== null) {
+                    throw new InvalidArgumentException(
+                        sprintf('Esta chave já está cadastrada na conta "%s".', $contaExistente['nome_banco'])
+                    );
+                }
+            }
+            
             return $this->contaRepository->criar(
                 $usuarioId,
                 $nomeLimpo,
@@ -86,7 +99,17 @@
 
             //Garante que a conta existe e pertence ao usuário antes de atualizar
             $this->obterMinhaConta($contaId);
+            
+            if ($chaveBancoFinal !== null) {
+                $contaExistente = $this->contaRepository->buscarPorChavePixEUsuario($chaveBancoFinal, $usuarioId, $contaId);
 
+                if ($contaExistente !== null) {
+                    throw new InvalidArgumentException(
+                        sprintf('Esta chave Pix já está cadastrada na conta "%s".', $contaExistente['nome_banco'])
+                    );
+                }
+            }
+            
             $this->contaRepository->atualizar(
                 $contaId,
                 $usuarioId,
@@ -114,6 +137,17 @@
 
             if (mb_strlen($limpo) < 2 || mb_strlen($limpo) > 150) {
                 throw new InvalidArgumentException('O nome da conta ou banco deve ter entre 2 e 150 caracteres.');
+            }
+
+            return $limpo;
+        }
+
+        private function validarTipo(string $tipo): string
+        {
+            $limpo = mb_strtolower(trim($tipo));
+
+            if (!in_array($limpo, self::TIPOS_PERMITIDOS, true)) {
+                throw new InvalidArgumentException('Tipo de conta inválido.');
             }
 
             return $limpo;

@@ -5,6 +5,7 @@
     require_once dirname(__DIR__) . '/src/config/envLoader.php';
     require_once dirname(__DIR__) . '/src/dataBase/conexao.php';
     require_once dirname(__DIR__) . '/src/security/seguranca.php';
+    require_once dirname(__DIR__) . '/src/security/validadorPix.php';
 
     require_once dirname(__DIR__) . '/src/repositories/usuarioRepository.php';
     require_once dirname(__DIR__) . '/src/services/autenticacaoService.php';

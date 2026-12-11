@@ -25,7 +25,7 @@
 
         //Busca uma conta específica pertencente ao usuário
         public function buscarPorIdEUsuario(int $contaId, int $usuarioId) : ?array {
-            $sql = 'SELECT id, usuarios_id, nome_banco, tipo, tipo_chave, chave_banco, saldo_incial, saldo_atual, ativa
+            $sql = 'SELECT id, usuarios_id, nome_banco, tipo, tipo_chave, chave_banco, saldo_inicial, saldo_atual, ativa
                     FROM contas WHERE id = :id AND usuarios_id = :usuarios_id LIMIT 1';
                 
             $stmt = $this->pdo->prepare($sql);
@@ -39,8 +39,33 @@
             return $conta !== false ? $conta : null;
         }
 
+        //Busca uma conta ativa do usuário que já possui a chave Pix informada.
+        public function buscarPorChavePixEUsuario(string $chaveBanco, int $usuarioId, ?int $ignorarContaId = null) : array {
+            $sql = 'SELECT id, nome_banco FROM contas
+                    WHERE usuarios_id = :usuarios_id AND chave_banco = :chave_banco AND ativa = 1';
+            
+            $params = [
+                ':usuarios_id' => $usuarioId,
+                ':chave_banco' => $chaveBanco,
+            ];
+
+            if ($ignorarContaId !== null) {
+                $sql .= ' AND id != :ignorar_id';
+                $params[':ignorar_id'] = $ignorarContaId;
+            }
+
+            $sql .= ' LIMIT 1';
+
+            $stmt = $this->pdo->prepare($sql);
+            $stmt->execute($params);
+
+            $conta = $stmt->fetch();
+
+            return $conta !== false ? $conta : null;
+        }
+
         //Cria uma nova conta bancária.
-        public function criar(int $usuarioId, string $nomeBanco, string $tipo, string $tipoChave, ?string $chaveBanco, string $saldoInicial) : int {
+        public function criar(int $usuarioId, string $nomeBanco, string $tipo, ?string $tipoChave, ?string $chaveBanco, string $saldoInicial) : int {
             $sql = 'INSERT INTO contas (usuarios_id, nome_banco, tipo, tipo_chave, chave_banco, saldo_inicial, saldo_atual, ativa)
                     VALUES (:usuarios_id, :nome_banco, :tipo, :tipo_chave, :chave_banco, :saldo_inicial, :saldo_atual, 1)';
             
@@ -59,7 +84,7 @@
         }
 
         //Atualiza dados cadastrais da conta pertencente
-        public function atualizar(int $contaId, int $usuarioId, string $nomeBanco, string $tipo, string $tipoChave, ?string $chaveBanco) : bool {
+        public function atualizar(int $contaId, int $usuarioId, string $nomeBanco, string $tipo, ?string $tipoChave, ?string $chaveBanco) : bool {
             $sql = 'UPDATE contas SET nome_banco = :nome_banco, tipo = :tipo, tipo_chave = :tipo_chave, chave_banco = :chave_banco
                     WHERE id = :id AND usuarios_id = :usuarios_id';
             
