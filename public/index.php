@@ -5,16 +5,26 @@
     require_once dirname(__DIR__) . '/src/config/envLoader.php';
     require_once dirname(__DIR__) . '/src/dataBase/conexao.php';
     require_once dirname(__DIR__) . '/src/security/seguranca.php';
+
     require_once dirname(__DIR__) . '/src/repositories/usuarioRepository.php';
     require_once dirname(__DIR__) . '/src/services/autenticacaoService.php';
     require_once dirname(__DIR__) . '/src/controllers/autenticacaoController.php';
 
+    require_once dirname(__DIR__) . '/src/repositories/contaRepository.php';
+    require_once dirname(__DIR__) . '/src/services/contaService.php';
+    require_once dirname(__DIR__) . '/src/controllers/contaController.php';
+
     use BankTech\Config\EnvLoader;
     use BankTech\DataBase\Conexao;
     use BankTech\Security\Seguranca;
+
     use BankTech\Repositories\UsuarioRepository;
     use BankTech\Services\AutenticacaoService;
     use BankTech\Controllers\AutenticacaoController;
+
+    use BankTech\Repositories\ContaRepository;
+    use BankTech\Services\ContaService;
+    use BankTech\Controllers\ContaController;
 
     try{
         //Ativa cabeçalhos HTTP e sessão blindada antes de tudo
@@ -75,9 +85,52 @@
                     header('Location: /?rota=login');
                     exit;
                 }
+                $pdo = Conexao::getInstancia();
+                $contaRepo = new ContaRepository($pdo);
+                $contaService = new ContaService($contaRepo);
+
+                $contas = $contaService->listarMinhasContas();
+                $saldoTotal = $contaService->calcularSaldoTotal();
+
                 require dirname(__DIR__) . '/src/views/dashboard.php';
                 break;
-                
+            
+            case 'conta_criar':
+                if (!AutenticacaoService::estaAutenticado()) {
+                    header('Location: /?rota=login');
+                    exit;
+                }
+                $pdo = Conexao::getInstancia();
+                $contaRepo = new ContaRepository($pdo);
+                $contaService = new ContaService($contaRepo);
+                $contaController = new ContaController($contaService);
+                $contaController->criar();
+                break;
+            
+            case 'conta_editar':
+                if (!AutenticacaoService::estaAutenticado()) {
+                    header('Location: /?rota=login');
+                    exit;
+                }
+                $pdo = Conexao::getInstancia();
+                $contaRepo = new ContaRepository($pdo);
+                $contaService = new ContaService($contaRepo);
+                $contaController = new ContaController($contaService);
+                $contaController->editar();
+                break;
+            
+            case 'conta_arquivar':
+                if (!AutenticacaoService::estaAutenticado()) {
+                    header ('Location: /?rota=login');
+                    exit;
+                }
+                $pdo = Conexao::getInstancia();
+                $contaRepo = new ContaRepository($pdo);
+                $contaService = new ContaService($contaRepo);
+                $contaController = new ContaController($contaService);
+                $contaController->arquivar();
+                break;
+
             default:
                 http_response_code(404);
                 echo 'Página não encontrada.';
