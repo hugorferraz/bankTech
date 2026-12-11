@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use BankTech\Security\Seguranca;
+use BankTech\Security\ValidadorPix;
 
 $nomeUsuario = $_SESSION['usuario_nome'] ?? 'Usuário';
 $erro        = $_SESSION['flash_erro'] ?? null;
@@ -20,6 +21,14 @@ $rotulosTipos = [
     'poupanca'     => 'Poupança',
     'carteira'     => 'Carteira / Espécie',
     'investimento' => 'Investimento',
+];
+
+$rotulosTiposChavePix = [
+    'cpf'       => 'CPF',
+    'cnpj'      => 'CNPJ',
+    'telefone'  => 'Telefone',
+    'email'     => 'E-mail',
+    'aleatoria' => 'Aleatória',
 ];
 ?>
 <!DOCTYPE html>
@@ -103,9 +112,24 @@ $rotulosTipos = [
                             </select>
                         </div>
 
-                        <div class="mb-3">
-                            <label for="chave_banco" class="form-label small fw-semibold">Chave Pix / Identificação <span class="text-muted fw-normal">(opcional)</span></label>
-                            <input type="text" class="form-control" id="chave_banco" name="chave_banco" placeholder="CPF, e-mail, celular ou agência/conta" maxlength="150">
+                        <div class="mb-3" data-pix-group>
+                            <label for="chave_banco" class="form-label small fw-semibold">
+                                Chave Pix <span class="text-muted fw-normal">(opcional)</span>
+                            </label>
+                            <div class="input-group">
+                                <select class="form-select" name="tipo_chave" data-pix-tipo style="max-width: 140px;" aria-label="Tipo de chave Pix">
+                                    <option value="">Automático</option>
+                                    <?php foreach ($rotulosTiposChavePix as $valorChave => $labelChave): ?>
+                                        <option value="<?= Seguranca::escapar($valorChave) ?>">
+                                            <?= Seguranca::escapar($labelChave) ?>
+                                        </option>
+                                    <?php endforeach; ?>
+                                </select>
+                                <input type="text" class="form-control" id="chave_banco" name="chave_banco" data-pix-input placeholder="CPF, CNPJ, celular, e-mail ou EVP" maxlength="150">
+                            </div>
+                            <div class="form-text text-warning-emphasis d-none" data-pix-aviso>
+                                Estes 11 dígitos são válidos como CPF e Celular. Selecione o tipo ao lado para confirmar.
+                            </div>
                         </div>
 
                         <div class="mb-3">
@@ -135,7 +159,7 @@ $rotulosTipos = [
                                     <tr>
                                         <th>Conta / Banco</th>
                                         <th>Tipo</th>
-                                        <th>Chave / Identificação</th>
+                                        <th>Chave Pix</th>
                                         <th class="text-end">Saldo Atual</th>
                                         <th class="text-end">Ações</th>
                                     </tr>
@@ -143,14 +167,21 @@ $rotulosTipos = [
                                 <tbody>
                                     <?php foreach ($contas as $conta): ?>
                                         <?php
-                                            $idConta    = (int) $conta['id'];
-                                            $saldoAtual = (float) $conta['saldo_atual'];
-                                            $tipoTexto  = $rotulosTipos[$conta['tipo']] ?? $conta['tipo'];
+                                            $idConta       = (int) $conta['id'];
+                                            $saldoAtual    = (float) $conta['saldo_atual'];
+                                            $tipoTexto     = $rotulosTipos[$conta['tipo']] ?? $conta['tipo'];
+                                            $tipoChaveAtual = $conta['tipo_chave'] ?? null;
+                                            $chaveFormatada = ValidadorPix::formatarParaExibicao($conta['chave_banco'] ?? null, $tipoChaveAtual);
                                         ?>
                                         <tr>
                                             <td class="fw-semibold"><?= Seguranca::escapar($conta['nome_banco']) ?></td>
                                             <td><span class="badge bg-secondary-subtle text-dark"><?= Seguranca::escapar($tipoTexto) ?></span></td>
-                                            <td class="small text-muted"><?= Seguranca::escapar($conta['chave_banco'] ?? '—') ?></td>
+                                            <td class="small text-muted">
+                                                <?php if ($tipoChaveAtual !== null && isset($rotulosTiposChavePix[$tipoChaveAtual])): ?>
+                                                    <span class="badge bg-light text-secondary border me-1"><?= Seguranca::escapar($rotulosTiposChavePix[$tipoChaveAtual]) ?></span>
+                                                <?php endif; ?>
+                                                <?= Seguranca::escapar($chaveFormatada) ?>
+                                            </td>
                                             <td class="text-end fw-bold <?= $saldoAtual < 0 ? 'text-danger' : 'text-success' ?>">
                                                 R$ <?= number_format($saldoAtual, 2, ',', '.') ?>
                                             </td>
@@ -201,9 +232,22 @@ $rotulosTipos = [
                                                                 </select>
                                                             </div>
 
-                                                            <div class="mb-0">
-                                                                <label class="form-label small fw-semibold">Chave Pix / Identificação</label>
-                                                                <input type="text" class="form-control" name="chave_banco" value="<?= Seguranca::escapar($conta['chave_banco'] ?? '') ?>" maxlength="150">
+                                                            <div class="mb-0" data-pix-group>
+                                                                <label class="form-label small fw-semibold">Chave Pix</label>
+                                                                <div class="input-group">
+                                                                    <select class="form-select" name="tipo_chave" data-pix-tipo style="max-width: 140px;" aria-label="Tipo de chave Pix">
+                                                                        <option value="">Automático</option>
+                                                                        <?php foreach ($rotulosTiposChavePix as $valorChave => $labelChave): ?>
+                                                                            <option value="<?= Seguranca::escapar($valorChave) ?>" <?= $tipoChaveAtual === $valorChave ? 'selected' : '' ?>>
+                                                                                <?= Seguranca::escapar($labelChave) ?>
+                                                                            </option>
+                                                                        <?php endforeach; ?>
+                                                                    </select>
+                                                                    <input type="text" class="form-control" name="chave_banco" data-pix-input value="<?= Seguranca::escapar($chaveFormatada === '—' ? '' : $chaveFormatada) ?>" maxlength="150">
+                                                                </div>
+                                                                <div class="form-text text-warning-emphasis d-none" data-pix-aviso>
+                                                                    Estes 11 dígitos são válidos como CPF e Celular. Selecione o tipo ao lado para confirmar.
+                                                                </div>
                                                             </div>
                                                         </div>
                                                         <div class="modal-footer">
@@ -226,5 +270,6 @@ $rotulosTipos = [
 </main>
 
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="/js/pix-mask.js"></script>
 </body>
 </html>
