@@ -81,6 +81,72 @@
                 }
 
                 $sql = "UPDATE transacoes SET status = 'pago', data_pagamento = :data_pagamento WHERE id = :id";
+
+                $stmt = $this->pdo->prepare($sql);
+                $stmt->execute([
+                    ':data_pagamento' => $dataPagamento,
+                    ':id' => $transacaoId,
+                ]);
+
+                $this->ajustarSaldoConta((int) $transacao['contas_id'], $usuarioId, (string) $transacao['valor'], (string) $transacao['tipo']);
+
+                $this->pdo->commit();
+
+                return true;
+            } catch (Throwable $e) {
+                if ($this->pdo->inTransaction()) {
+                    $this->pdo->rollBack();
+                }
+                throw $e;
+            }
+        }
+
+        //Exclui a transação e, se ela já estava paga, estorna o valor no saldo_atual da conta.
+        public function excluirComEstorno(int $transacaoId, int $usuarioId) : bool {
+            $this->pdo->beginTransaction();
+
+            try {
+                $transacao = $this->buscarPorIdEUsuario($transacaoId, $usuarioId);
+
+                if ($transacao === null) {
+                    $this->pdo->rollback();
+                    return false;
+                }
+
+                if ($transacao['status'] === 'pago') {
+                    $tipoEstorno = $transacao['tipo'] === 'receita' ? 'despesa' : 'receita';
+                    $this->ajustarSaldoConta((int) $transacao['contas_id'], $usuarioId, (string) $transacao['valor'], $tipoEstorno);
+                }
+
+                $stmt = $this->pdo->prepare('DELETE FROM transacoes WHERE id = :id');
+                $stmt->execute([':id' => $transacaoId]);
+                
+                $this->pdo->commit();
+
+                return $stmt->rowCount() > 0;
+            } catch (Throwable $e) {
+                if ($this->pdo->inTransaction()) {
+                    $this->pdo->rollBack();
+                }
+                throw $e;
+            }
+        }
+
+        //Soma ou subtrai o valor no saldo_atual dentro da transação
+        private function ajustarSaldoConta(int $contaId, int $usuarioId, string $valor, string $tipo) : void {
+            $operador = $tipo === 'receita' ? '+' : '-';
+
+            $sql = "UPDATE contas SET saldo_atual = saldo_atual {$operador} :valor WHERE id = :id AND usuarios_id = :usuarios_id";
+
+            $stmt = $this->pdo->prepare($sql);
+            $stmt->execute([
+                ':valor' => $valor,
+                ':id' => $contaId,
+                ':usuarios_id' => $usuarioId, 
+            ]);
+
+            if ($stmt->rowCount() === 0) {
+                throw new RuntimeException('Não foi possível atualizar o saldo da conta');
             }
         }
     }
