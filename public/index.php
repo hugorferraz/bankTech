@@ -15,6 +15,14 @@
     require_once dirname(__DIR__) . '/src/services/contaService.php';
     require_once dirname(__DIR__) . '/src/controllers/contaController.php';
 
+    require_once dirname(__DIR__) . '/src/repositories/categoriaRepository.php';
+    require_once dirname(__DIR__) . '/src/services/categoriaService.php';
+    require_once dirname(__DIR__) . '/src/controllers/categoriaController.php';
+
+    require_once dirname(__DIR__) . '/src/repositories/transacaoRepository.php';
+    require_once dirname(__DIR__) . '/src/services/transacaoService.php';
+    require_once dirname(__DIR__) . '/src/controllers/transacaoController.php';
+
     use BankTech\Config\EnvLoader;
     use BankTech\DataBase\Conexao;
     use BankTech\Security\Seguranca;
@@ -26,6 +34,14 @@
     use BankTech\Repositories\ContaRepository;
     use BankTech\Services\ContaService;
     use BankTech\Controllers\ContaController;
+
+    use BankTech\Repositories\CategoriaRepository;
+    use BankTech\Services\CategoriaService;
+    use BankTech\Controllers\CategoriaController;
+
+    use BankTech\Repositories\TransacaoRepository;
+    use BankTech\Services\TransacaoService;
+    use BankTech\Controllers\TransacaoController;
 
     try{
         //Ativa cabeçalhos HTTP e sessão blindada antes de tudo
@@ -87,11 +103,19 @@
                     exit;
                 }
                 $pdo = Conexao::getInstancia();
+
                 $contaRepo = new ContaRepository($pdo);
+                $categoriaRepo = new CategoriaRepository($pdo);
+                $transacaoRepo = new TransacaoRepository($pdo);
+
                 $contaService = new ContaService($contaRepo);
+                $categoriaSerive = new CategoriaService($categoriaRepo);
+                $transacaoService = new TransacaoService($transacaoService);
 
                 $contas = $contaService->listarMinhasContas();
                 $saldoTotal = $contaService->calcularSaldoTotal();
+                $categorias = $categoriaService->listarMinhasCategorias();
+                $transacoes = $transacaoService->listarMinhasTransacoes(25);
 
                 require dirname(__DIR__) . '/src/views/dashboard.php';
                 break;
@@ -130,6 +154,86 @@
                 $contaService = new ContaService($contaRepo);
                 $contaController = new ContaController($contaService);
                 $contaController->arquivar();
+                break;
+            
+            //Rotas de categorias
+            case 'categoria_criar':
+                if (!AutenticacaoService::estaAutenticado()) {
+                    header('Location: /?rota=login');
+                    exit;
+                }
+                $pdo = Conexao::getInstancia();
+                $categoriaRepo = new CategoriaRepository($pdo);
+                $categoriaService = new CategoriaService($categoriaRepo);
+                $categoriaController = new CategoriaController($categoriaSerive);
+                $categoriaController->criar();
+                break;
+            
+            case 'categoria_padrao':
+                if (!AutenticacaoService::estaAutenticado()) {
+                    header('Location: /?rota=login');
+                    exit;
+                }
+                $pdo = Conexao::getInstancia();
+                $categoriaRepo = new CategoriaRepository($pdo);
+                $categoriaService = new CategoriaService($categoriaRepo);
+                $categoriaController = new CategoriaController($categoriaService);
+                $categoriaController->gerarPadrao();
+                break;
+
+            case 'categoria_arquivar':
+                if (!AutenticacaoService::estaAutenticado()) {
+                    header('Location: /?rota=login');
+                    exit;
+                }
+                $pdo = Conexao::getInstancia();
+                $categoriaRepo = new CategoriaRepository($pdo);
+                $categoriaSerive = new CategoriaService($categoriaRepo);
+                $categoriaController = new CategoriaController($categoriaSerive);
+                $categoriaController->arquivar();
+                break;
+
+            //Rotas de transações
+            case 'transacao_criar':
+                if (!AutenticacaoController::estaAutenticado()) {
+                    header('Location: /?rota=login');
+                    exit;
+                }
+                $pdo = Conexao::getInstancia();
+                $contaRepo = new ContaRepository($pdo);
+                $categoriaRepo = new CategoriaRepository($pdo);
+                $transacaoRepo = new TransacaoRepository($pdo);
+                $transacaoService = new TransacaoService($transacaoRepo, $contaRepo, $categoriaRepo);
+                $transacaoController = new TransacaoController($transacaoService);
+                $transacaoController->criar();
+                break;
+            
+            case 'transacao_efetivar':
+                if (!AutenticacaoController::estaAutenticado()) {
+                    header('Location: /?rota=login');
+                    exit;
+                }
+                $pdo = Conexao::getInstancia();
+                $contaRepo = new ContaRepository($pdo);
+                $categoriaRepo = new CategoriaRepository($pdo);
+                $transacaoRepo = new TransacaoRepository($pdo);
+                $transacaoService = new TransacaoService($transacaoRepo, $contaRepo, $categoriaRepo);
+                $transacaoController = new TransacaoController($transacaoService);
+                $transacaoController->efetivar();
+                break;
+
+            case 'transacao_excluir':
+                if (!AutenticacaoService::estaAutenticado()) {
+                    header('Location: /?rota=login');
+                    exit;
+                }
+                $pdo = Conexao::getInstancia();
+                $contaRepo = new ContaRepository($pdo);
+                $categoriaRepo = new CategoriaRepository($pdo);
+                $transacaoRepo = new TransacaoRepository($pdo);
+                $transacaoService = new TransacaoService($transacaoRepo, $contaRepo, $categoriaRepo);
+                $transacaoController = new TransacaoController($transacaoService);
+                $transacaoController->excluir();
                 break;
 
             default:
