@@ -128,7 +128,7 @@
             if(!in_array($limpo, self::TIPOS_PERMITIDOS, true)) {
                 throw new InvalidArgumentException('Tipo de categoria inválido.');
             }
-            return $limpo;
+            return $limpo;  
         }
     }
     
