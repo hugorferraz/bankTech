@@ -12,9 +12,12 @@ unset($_SESSION['flash_erro'], $_SESSION['flash_sucesso']);
 
 $tokenCsrf = Seguranca::gerarTokenCsrf();
 
-// As variáveis $contas e $saldoTotal são fornecidas pelo roteador (public/index.php)
+// As variáveis abaixo são fornecidas pelo roteador (public/index.php)
 $contas     = $contas ?? [];
 $saldoTotal = $saldoTotal ?? 0.0;
+$categorias = $categorias ?? [];
+$transacoes = $transacoes ?? [];
+$hojeIso    = date('Y-m-d');
 
 $rotulosTipos = [
     'corrente'     => 'Conta Corrente',
@@ -84,9 +87,22 @@ $rotulosTiposChavePix = [
                 </div>
             </div>
         </div>
+
+        <div class="col-md-6 col-lg-4">
+            <div class="card border-0 shadow-sm">
+                <div class="card-body">
+                    <span class="text-muted small text-uppercase fw-semibold">Lançamentos Recentes</span>
+                    <h2 class="h3 fw-bold mt-1 mb-0 text-primary">
+                        <?= count($transacoes) ?>
+                    </h2>
+                    <small class="text-muted"><?= count($categorias) ?> categoria(s) ativa(s)</small>
+                </div>
+            </div>
+        </div>
     </div>
 
-    <div class="row g-4">
+    <!-- SEÇÃO 1: CONTAS BANCÁRIAS -->
+    <div class="row g-4 mb-5">
         <!-- Formulário de Nova Conta -->
         <div class="col-lg-4">
             <div class="card border-0 shadow-sm">
@@ -167,9 +183,9 @@ $rotulosTiposChavePix = [
                                 <tbody>
                                     <?php foreach ($contas as $conta): ?>
                                         <?php
-                                            $idConta       = (int) $conta['id'];
-                                            $saldoAtual    = (float) $conta['saldo_atual'];
-                                            $tipoTexto     = $rotulosTipos[$conta['tipo']] ?? $conta['tipo'];
+                                            $idConta        = (int) $conta['id'];
+                                            $saldoAtual     = (float) $conta['saldo_atual'];
+                                            $tipoTexto      = $rotulosTipos[$conta['tipo']] ?? $conta['tipo'];
                                             $tipoChaveAtual = $conta['tipo_chave'] ?? null;
                                             $chaveFormatada = ValidadorPix::formatarParaExibicao($conta['chave_banco'] ?? null, $tipoChaveAtual);
                                         ?>
@@ -267,9 +283,258 @@ $rotulosTiposChavePix = [
             </div>
         </div>
     </div>
+
+    <!-- SEÇÃO 2: LANÇAMENTOS (RECEITAS E DESPESAS) -->
+    <div class="row g-4 mb-5">
+        <!-- Formulário de Novo Lançamento -->
+        <div class="col-lg-4">
+            <div class="card border-0 shadow-sm">
+                <div class="card-header bg-white fw-semibold">
+                    Novo Lançamento
+                </div>
+                <div class="card-body">
+                    <form action="/?rota=transacao_criar" method="POST" autocomplete="off">
+                        <input type="hidden" name="csrf_token" value="<?= Seguranca::escapar($tokenCsrf) ?>">
+
+                        <div class="mb-3">
+                            <label for="tipo_transacao" class="form-label small fw-semibold">Tipo</label>
+                            <select class="form-select" id="tipo_transacao" name="tipo" required>
+                                <option value="despesa">Despesa (-)</option>
+                                <option value="receita">Receita (+)</option>
+                            </select>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="contas_id" class="form-label small fw-semibold">Conta</label>
+                            <select class="form-select" id="contas_id" name="contas_id" required>
+                                <option value="">Selecione uma conta...</option>
+                                <?php foreach ($contas as $conta): ?>
+                                    <option value="<?= (int) $conta['id'] ?>">
+                                        <?= Seguranca::escapar($conta['nome_banco']) ?>
+                                    </option>
+                                <?php endforeach; ?>
+                            </select>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="categorias_id" class="form-label small fw-semibold">Categoria</label>
+                            <select class="form-select" id="categorias_id" name="categorias_id" required>
+                                <option value="">Selecione uma categoria...</option>
+                                <?php foreach ($categorias as $cat): ?>
+                                    <option value="<?= (int) $cat['id'] ?>" data-tipo="<?= Seguranca::escapar($cat['tipo']) ?>">
+                                        <?= Seguranca::escapar($cat['descricao']) ?>
+                                    </option>
+                                <?php endforeach; ?>
+                            </select>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="descricao_transacao" class="form-label small fw-semibold">Descrição</label>
+                            <input type="text" class="form-control" id="descricao_transacao" name="descricao" placeholder="Ex.: Almoço, Salário, Combustível" maxlength="150" required>
+                        </div>
+
+                        <div class="row g-2 mb-3">
+                            <div class="col-6">
+                                <label for="valor_transacao" class="form-label small fw-semibold">Valor (R$)</label>
+                                <input type="text" class="form-control" id="valor_transacao" name="valor" placeholder="0,00" required>
+                            </div>
+                            <div class="col-6">
+                                <label for="data_competencia" class="form-label small fw-semibold">Data</label>
+                                <input type="date" class="form-control" id="data_competencia" name="data_competencia" value="<?= $hojeIso ?>" required>
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="status_transacao" class="form-label small fw-semibold">Situação</label>
+                            <select class="form-select" id="status_transacao" name="status" required>
+                                <option value="pago">Pago / Recebido (Atualiza Saldo)</option>
+                                <option value="pendente">Pendente / Agendado</option>
+                            </select>
+                        </div>
+
+                        <button type="submit" class="btn btn-success w-100 fw-semibold">Registrar Lançamento</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- Listagem de Lançamentos Recentes -->
+        <div class="col-lg-8">
+            <div class="card border-0 shadow-sm">
+                <div class="card-header bg-white fw-semibold d-flex justify-content-between align-items-center">
+                    <span>Últimos Lançamentos</span>
+                </div>
+                <div class="card-body">
+                    <?php if (empty($transacoes)): ?>
+                        <p class="text-muted small mb-0">Nenhum lançamento registrado ainda. Cadastre suas categorias abaixo e faça sua primeira movimentação ao lado.</p>
+                    <?php else: ?>
+                        <div class="table-responsive">
+                            <table class="table table-hover align-middle mb-0">
+                                <thead class="table-light small">
+                                    <tr>
+                                        <th>Data</th>
+                                        <th>Descrição</th>
+                                        <th>Categoria</th>
+                                        <th>Conta</th>
+                                        <th>Status</th>
+                                        <th class="text-end">Valor</th>
+                                        <th class="text-end">Ações</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <?php foreach ($transacoes as $t): ?>
+                                        <?php
+                                            $idTransacao = (int) $t['id'];
+                                            $ehReceita   = $t['tipo'] === 'receita';
+                                            $valorT      = (float) $t['valor'];
+                                        ?>
+                                        <tr>
+                                            <td class="small text-muted"><?= date('d/m/Y', strtotime($t['data_competencia'])) ?></td>
+                                            <td class="fw-semibold"><?= Seguranca::escapar($t['descricao']) ?></td>
+                                            <td><span class="badge bg-light text-dark border"><?= Seguranca::escapar($t['categoria_nome']) ?></span></td>
+                                            <td class="small"><?= Seguranca::escapar($t['conta_nome']) ?></td>
+                                            <td>
+                                                <?php if ($t['status'] === 'pago'): ?>
+                                                    <span class="badge bg-success-subtle text-success border">Pago</span>
+                                                <?php else: ?>
+                                                    <span class="badge bg-warning-subtle text-warning-emphasis border">Pendente</span>
+                                                <?php endif; ?>
+                                            </td>
+                                            <td class="text-end fw-bold <?= $ehReceita ? 'text-success' : 'text-danger' ?>">
+                                                <?= $ehReceita ? '+' : '-' ?> R$ <?= number_format($valorT, 2, ',', '.') ?>
+                                            </td>
+                                            <td class="text-end">
+                                                <?php if ($t['status'] === 'pendente'): ?>
+                                                    <form action="/?rota=transacao_efetivar" method="POST" class="d-inline">
+                                                        <input type="hidden" name="csrf_token" value="<?= Seguranca::escapar($tokenCsrf) ?>">
+                                                        <input type="hidden" name="transacao_id" value="<?= $idTransacao ?>">
+                                                        <button type="submit" class="btn btn-outline-success btn-sm">Pagar</button>
+                                                    </form>
+                                                <?php endif; ?>
+
+                                                <form action="/?rota=transacao_excluir" method="POST" class="d-inline"
+                                                      onsubmit="return confirm('Excluir este lançamento? Se já estiver pago, o valor será estornado na conta.');">
+                                                    <input type="hidden" name="csrf_token" value="<?= Seguranca::escapar($tokenCsrf) ?>">
+                                                    <input type="hidden" name="transacao_id" value="<?= $idTransacao ?>">
+                                                    <button type="submit" class="btn btn-outline-danger btn-sm">Excluir</button>
+                                                </form>
+                                            </td>
+                                        </tr>
+                                    <?php endforeach; ?>
+                                </tbody>
+                            </table>
+                        </div>
+                    <?php endif; ?>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- SEÇÃO 3: CATEGORIAS -->
+    <div class="row g-4">
+        <!-- Formulário de Nova Categoria -->
+        <div class="col-lg-4">
+            <div class="card border-0 shadow-sm">
+                <div class="card-header bg-white fw-semibold d-flex justify-content-between align-items-center">
+                    <span>Nova Categoria</span>
+                    <form action="/?rota=categoria_padrao" method="POST" class="d-inline">
+                        <input type="hidden" name="csrf_token" value="<?= Seguranca::escapar($tokenCsrf) ?>">
+                        <button type="submit" class="btn btn-outline-secondary btn-sm">+ Gerar Padrão</button>
+                    </form>
+                </div>
+                <div class="card-body">
+                    <form action="/?rota=categoria_criar" method="POST" autocomplete="off">
+                        <input type="hidden" name="csrf_token" value="<?= Seguranca::escapar($tokenCsrf) ?>">
+
+                        <div class="mb-3">
+                            <label for="descricao_categoria" class="form-label small fw-semibold">Nome da Categoria</label>
+                            <input type="text" class="form-control" id="descricao_categoria" name="descricao" placeholder="Ex.: Alimentação, Salário" maxlength="100" required>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="tipo_categoria" class="form-label small fw-semibold">Tipo</label>
+                            <select class="form-select" id="tipo_categoria" name="tipo" required>
+                                <option value="despesa">Despesa</option>
+                                <option value="receita">Receita</option>
+                            </select>
+                        </div>
+
+                        <button type="submit" class="btn btn-primary w-100 fw-semibold">Cadastrar Categoria</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- Listagem de Categorias Ativas -->
+        <div class="col-lg-8">
+            <div class="card border-0 shadow-sm">
+                <div class="card-header bg-white fw-semibold">
+                    <span>Minhas Categorias</span>
+                </div>
+                <div class="card-body">
+                    <?php if (empty($categorias)): ?>
+                        <p class="text-muted small mb-0">Nenhuma categoria cadastrada. Clique em <strong>+ Gerar Padrão</strong> ao lado para criar categorias iniciais automaticamente.</p>
+                    <?php else: ?>
+                        <div class="table-responsive">
+                            <table class="table table-hover align-middle mb-0">
+                                <thead class="table-light small">
+                                    <tr>
+                                        <th>Categoria</th>
+                                        <th>Tipo</th>
+                                        <th class="text-end">Ações</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <?php foreach ($categorias as $cat): ?>
+                                        <tr>
+                                            <td class="fw-semibold"><?= Seguranca::escapar($cat['descricao']) ?></td>
+                                            <td>
+                                                <?php if ($cat['tipo'] === 'receita'): ?>
+                                                    <span class="badge bg-success-subtle text-success border">Receita</span>
+                                                <?php else: ?>
+                                                    <span class="badge bg-danger-subtle text-danger border">Despesa</span>
+                                                <?php endif; ?>
+                                            </td>
+                                            <td class="text-end">
+                                                <form action="/?rota=categoria_arquivar" method="POST" class="d-inline">
+                                                    <input type="hidden" name="csrf_token" value="<?= Seguranca::escapar($tokenCsrf) ?>">
+                                                    <input type="hidden" name="categoria_id" value="<?= (int) $cat['id'] ?>">
+                                                    <button type="submit" class="btn btn-outline-danger btn-sm">Arquivar</button>
+                                                </form>
+                                            </td>
+                                        </tr>
+                                    <?php endforeach; ?>
+                                </tbody>
+                            </table>
+                        </div>
+                    <?php endif; ?>
+                </div>
+            </div>
+        </div>
+    </div>
+
 </main>
 
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 <script src="/js/pix-mask.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    const selectTipo = document.getElementById('tipo_transacao');
+    const selectCat  = document.getElementById('categorias_id');
+
+    if (selectTipo && selectCat) {
+        const filtrarCategorias = () => {
+            const tipoSelecionado = selectTipo.value;
+            selectCat.value = '';
+            Array.from(selectCat.options).forEach((opt) => {
+                if (!opt.value) return;
+                opt.hidden = opt.dataset.tipo !== tipoSelecionado;
+            });
+        };
+        selectTipo.addEventListener('change', filtrarCategorias);
+        filtrarCategorias();
+    }
+});
+</script>
 </body>
 </html>
