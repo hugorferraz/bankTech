@@ -12,7 +12,7 @@
         }
 
         //Lista todas as categorias ativas do usuário logado
-        public function listarAtivasPorUsuarios(int $usuarioId) : array {
+        public function listarAtivasPorUsuario(int $usuarioId) : array {
             $sql = 'SELECT id, usuarios_id, descricao, tipo, ativa FROM categorias
                     WHERE usuarios_id = :usuarios_id AND ativa = 1 ORDER BY tipo ASC, descricao ASC';
             

@@ -19,10 +19,10 @@
                     INNER JOIN categorias cat ON cat.id = t.categorias_id WHERE c.usuarios_id = :usuarios_id ORDER BY t.data_competencia DESC, t.id DESC
                     LIMIT :limite';
             
-            $stmt = $this->$pdo->prepare($sql);
+            $stmt = $this->pdo->prepare($sql);
             $stmt->bindValue(':usuarios_id', $usuarioId, PDO::PARAM_INT);
             $stmt->bindValue(':limite', $limite, PDO::PARAM_INT);
-            $Stmt->execute();
+            $stmt->execute();
 
             return $stmt->fetchAll();
         }

@@ -109,8 +109,8 @@
                 $transacaoRepo = new TransacaoRepository($pdo);
 
                 $contaService = new ContaService($contaRepo);
-                $categoriaSerive = new CategoriaService($categoriaRepo);
-                $transacaoService = new TransacaoService($transacaoService);
+                $categoriaService = new CategoriaService($categoriaRepo);
+                $transacaoService = new TransacaoService($transacaoRepo, $contaRepo, $categoriaRepo);
 
                 $contas = $contaService->listarMinhasContas();
                 $saldoTotal = $contaService->calcularSaldoTotal();
