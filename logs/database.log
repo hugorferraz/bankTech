@@ -1,3 +1,4 @@
 [2026-11-30 20:34:41] Erro de conexão PDO: SQLSTATE[HY000] [2002] Nenhuma conexão pôde ser feita porque a máquina de destino as recusou ativamente
 [2026-11-30 20:35:00] Erro de conexão PDO: SQLSTATE[HY000] [2002] Nenhuma conexão pôde ser feita porque a máquina de destino as recusou ativamente
 [2026-12-10 12:29:44] Erro de conexão PDO: SQLSTATE[HY000] [2002] Nenhuma conexão pôde ser feita porque a máquina de destino as recusou ativamente
+[2026-12-17 12:51:28] Erro de conexão PDO: SQLSTATE[HY000] [1045] Access denied for user 'banktech_app'@'localhost' (using password: YES)

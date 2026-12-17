@@ -1,5 +1,6 @@
 <?php
     declare(strict_types=1);
+    namespace BankTech\Controllers;
     use BankTech\Security\Seguranca;
     use BankTech\Services\CategoriaService;
     use InvalidArgumentException;
