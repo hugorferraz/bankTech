@@ -33,9 +33,9 @@
         }
 
         public function transferirEntreContas(int $contaOrigemId, int $contaDestinoId, string $valorBruto, string $dataCompetencia, string $descricao = '') : int {
-            $usuarioId = AutenticacaoService::obterUsuarioId();
+            $usuarioId = AutenticacaoService::getUsuarioIdLogado();
 
-            if ($contaOrigemId <= 0 || $contaDestino <= 0) {
+            if ($contaOrigemId <= 0 || $contaDestinoId <= 0) {
                 throw new InvalidArgumentException('Selecione a conta de origem e a conta de destino.');
             }
 

@@ -29,9 +29,9 @@
             //Content Security Policy (CSP): permite recursos apenas do próprio domínio ('self') e do CDN oficial do Bootstrap para estilização e scripts
             $csp = "default-src 'self'; "
             . "script-src 'self' https://cdn.jsdelivr.net; "
-            . "style-src 'self' https://cdn.jsdelivr.net; "
+            . "style-src 'self' https://cdn.jsdelivr.net https://fonts.googleapis.com; "
             . "img-src 'self' data:; "
-            . "font-src 'self' https://cdn.jsdelivr.net; "
+            . "font-src 'self' https://cdn.jsdelivr.net https://fonts.gstatic.com; "
             . "connect-src 'self'; "
             . "frame-ancestors 'none';";
 
