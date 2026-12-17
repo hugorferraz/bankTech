@@ -51,6 +51,18 @@
                 $sql = 'INSERT INTO transacoes (contas_id, categorias_id, compras_parceladas_id, descricao, valor, tipo, data_competencia, data_pagamento, status) 
                         VALUES (:contas_id, :categorias_id, NULL, :descricao, :valor, :tipo, :data_competencia, :data_pagamento, :status)';
                 
+                $stmt = $this->pdo->prepare($sql);
+                $stmt->execute([
+                    ':contas_id' => $contaId,
+                    ':categorias_id' => $categoriaId,
+                    ':descricao' => $descricao,
+                    ':valor' => $valor,
+                    ':tipo' => $tipo,
+                    'data_competencia' => $dataCompetencia,
+                    'data_pagamento' => $dataPagamento,
+                    ':status' => $status,
+                ]);
+                
                 $transacaoId = (int) $this->pdo->lastInsertId();
 
                 if ($status === 'pago') {

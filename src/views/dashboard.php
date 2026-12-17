@@ -347,7 +347,7 @@ $rotulosTiposChavePix = [
                         <div class="mb-3">
                             <label for="status_transacao" class="form-label small fw-semibold">Situação</label>
                             <select class="form-select" id="status_transacao" name="status" required>
-                                <option value="pago">Pago / Recebido (Atualiza Saldo)</option>
+                                <option value="pago">Pago / Recebido</option>
                                 <option value="pendente">Pendente / Agendado</option>
                             </select>
                         </div>
