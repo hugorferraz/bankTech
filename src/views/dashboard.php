@@ -135,7 +135,7 @@ $rotulosTiposChavePix = [
                                 Chave Pix <span class="text-muted fw-normal">(opcional)</span>
                             </label>
                             <div class="input-group">
-                                <select class="form-select" name="tipo_chave" data-pix-tipo style="max-width: 140px;" aria-label="Tipo de chave Pix">
+                                <select class="form-select" name="tipo_chave" data-pix-tipo aria-label="Tipo de chave Pix">
                                     <option value="">Automático</option>
                                     <?php foreach ($rotulosTiposChavePix as $valorChave => $labelChave): ?>
                                         <option value="<?= Seguranca::escapar($valorChave) ?>">
@@ -253,7 +253,7 @@ $rotulosTiposChavePix = [
                                                             <div class="mb-0" data-pix-group>
                                                                 <label class="form-label small fw-semibold">Chave Pix</label>
                                                                 <div class="input-group">
-                                                                    <select class="form-select" name="tipo_chave" data-pix-tipo style="max-width: 140px;" aria-label="Tipo de chave Pix">
+                                                                    <select class="form-select" name="tipo_chave" data-pix-tipo aria-label="Tipo de chave Pix">
                                                                         <option value="">Automático</option>
                                                                         <?php foreach ($rotulosTiposChavePix as $valorChave => $labelChave): ?>
                                                                             <option value="<?= Seguranca::escapar($valorChave) ?>" <?= $tipoChaveAtual === $valorChave ? 'selected' : '' ?>>
@@ -439,7 +439,7 @@ $rotulosTiposChavePix = [
                                                 <?php endif; ?>
 
                                                 <form action="/?rota=transacao_excluir" method="POST" class="d-inline"
-                                                      onsubmit="return confirm('Excluir este lançamento? Se já estiver pago, o valor será estornado na conta.');">
+                                                      data-confirm="Excluir este lançamento? Se já estiver pago, o valor será estornado na conta.">
                                                     <input type="hidden" name="csrf_token" value="<?= Seguranca::escapar($tokenCsrf) ?>">
                                                     <input type="hidden" name="transacao_id" value="<?= $idTransacao ?>">
                                                     <button type="submit" class="btn btn-outline-danger btn-sm">Excluir</button>
@@ -543,100 +543,6 @@ $rotulosTiposChavePix = [
 
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 <script src="/js/pix-mask.js"></script>
-<script>
-document.addEventListener('DOMContentLoaded', () => {
-    const selectTipo         = document.getElementById('tipo_transacao');
-    const selectContaOrigem  = document.getElementById('contas_id');
-    const labelContaOrigem   = document.getElementById('label_conta_origem');
-    const blocoContaDestino  = document.getElementById('bloco-conta-destino');
-    const selectContaDestino = document.getElementById('conta_destino_id');
-    const blocoCategoria     = document.getElementById('bloco-categoria');
-    const selectCat          = document.getElementById('categorias_id');
-    const inputDescricao     = document.getElementById('descricao_transacao');
-    const blocoStatus        = document.getElementById('bloco-status');
-    const btnSubmit          = document.getElementById('btn-submit-transacao');
-
-    const filtrarContaDestino = () => {
-        if (!selectContaOrigem || !selectContaDestino) return;
-        const origemId = selectContaOrigem.value;
-
-        Array.from(selectContaDestino.options).forEach((opt) => {
-            if (!opt.value) return;
-            const mesmaConta = opt.value === origemId;
-            opt.hidden   = mesmaConta;
-            opt.disabled = mesmaConta;
-            if (mesmaConta && selectContaDestino.value === origemId) {
-                selectContaDestino.value = '';
-            }
-        });
-    };
-
-    const atualizarCamposTipo = () => {
-        if (!selectTipo) return;
-        const tipoSelecionado = selectTipo.value;
-        const ehTransferencia = tipoSelecionado === 'transferencia';
-
-        if (labelContaOrigem) {
-            labelContaOrigem.textContent = ehTransferencia ? 'Conta de Origem' : 'Conta';
-        }
-
-        if (blocoContaDestino) {
-            blocoContaDestino.classList.toggle('d-none', !ehTransferencia);
-        }
-        if (selectContaDestino) {
-            selectContaDestino.required = ehTransferencia;
-        }
-
-        if (blocoCategoria) {
-            blocoCategoria.classList.toggle('d-none', ehTransferencia);
-        }
-        if (selectCat) {
-            selectCat.required = !ehTransferencia;
-            selectCat.value    = '';
-            Array.from(selectCat.options).forEach((opt) => {
-                if (!opt.value) return;
-                opt.hidden = opt.dataset.tipo !== tipoSelecionado;
-            });
-        }
-
-        if (inputDescricao) {
-            inputDescricao.required = !ehTransferencia;
-            inputDescricao.placeholder = ehTransferencia
-                ? 'Opcional (ex.: Reserva mensal)'
-                : 'Ex.: Almoço, Salário, Combustível';
-        }
-
-        if (blocoStatus) {
-            blocoStatus.classList.toggle('d-none', ehTransferencia);
-        }
-
-        if (btnSubmit) {
-            btnSubmit.textContent = ehTransferencia
-                ? 'Transferir Valor'
-                : 'Registrar Lançamento';
-        }
-
-        filtrarContaDestino();
-    };
-
-    if (selectTipo) {
-        selectTipo.addEventListener('change', atualizarCamposTipo);
-        atualizarCamposTipo();
-    }
-
-    if (selectContaOrigem) {
-        selectContaOrigem.addEventListener('change', filtrarContaDestino);
-    }
-
-    // Fecha automaticamente qualquer alerta flash com o atributo data-auto-dismiss
-    document.querySelectorAll('.alert[data-auto-dismiss]').forEach((alerta) => {
-        const tempo = parseInt(alerta.dataset.autoDismiss, 10) || 4000;
-        setTimeout(() => {
-            const instancia = bootstrap.Alert.getOrCreateInstance(alerta);
-            instancia.close();
-        }, tempo);
-    });
-});
-</script>
+<script src="/js/dashboard.js"></script>
 </body>
 </html>
