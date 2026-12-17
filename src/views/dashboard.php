@@ -63,13 +63,13 @@ $rotulosTiposChavePix = [
 <main class="container py-4">
 
     <?php if ($erro !== null): ?>
-        <div class="alert alert-danger py-2 small" role="alert">
+        <div class="alert alert-danger alert-dismissible fade show py-2 small" role="alert" data-auto-dismiss="6000">
             <?= Seguranca::escapar($erro) ?>
         </div>
     <?php endif; ?>
 
     <?php if ($sucesso !== null): ?>
-        <div class="alert alert-success py-2 small" role="alert">
+        <div class="alert alert-success alert-dismissible fade show py-2 small" role="alert" data-auto-dismiss="4000">
             <?= Seguranca::escapar($sucesso) ?>
         </div>
     <?php endif; ?>
@@ -535,6 +535,15 @@ document.addEventListener('DOMContentLoaded', () => {
         filtrarCategorias();
     }
 });
+// Fecha automaticamente qualquer alerta flash com o atributo data-auto-dismiss
+document.querySelectorAll('.alert[data-auto-dismiss]').forEach((alerta) => {
+    const tempo = parseInt(alerta.dataset.autoDismiss, 10) || 4000;
+    setTimeout(() => {
+        const instancia = bootstrap.Alert.getOrCreateInstance(alerta);
+        instancia.close();
+    }, tempo);
+});
+
 </script>
 </body>
 </html>

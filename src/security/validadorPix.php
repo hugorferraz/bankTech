@@ -36,10 +36,10 @@
             if ($tipo !== null) {
                 return match ($tipo) {
                     'email' => ['tipo' => 'email', 'chave' => self::validarEmail($valor)],
-                    'aleatoria' => ['tipo' => 'aleatoria', chave => self::validadarAleatoria($valor)],
-                    'cpf' => ['tipo' => 'cpf', chave => self::validarCpf($valor)],
-                    'cnpj' => ['tipo' => 'cnpj', chave => self::validarCnpj($valor)],
-                    'telefone' => ['tipo' => 'telefone', chave => self::validarTelefone($valor)],
+                    'aleatoria' => ['tipo' => 'aleatoria', 'chave' => self::validarAleatoria($valor)],
+                    'cpf' => ['tipo' => 'cpf', 'chave' => self::validarCpf($valor)],
+                    'cnpj' => ['tipo' => 'cnpj', 'chave' => self::validarCnpj($valor)],
+                    'telefone' => ['tipo' => 'telefone', 'chave' => self::validarTelefone($valor)],
                 };
             }
 
@@ -120,12 +120,29 @@
         }
 
 
-        private static function validarCpf(string $valor) : string {
-            $digitos = preg_replace('/\D+/', '', $valor) ?? '';
-            if (!self::isCpfValido($digitos)) {
+        private static function validarCpf(string $valor): string
+        {
+            // Remove tudo que não for número
+            $cpf = preg_replace('/\D/', '', $valor) ?? '';
+
+            // Precisa ter 11 dígitos e não pode ser uma sequência repetida (ex: 11111111111)
+            if (strlen($cpf) !== 11 || preg_match('/^(\d)\1{10}$/', $cpf) === 1) {
                 throw new InvalidArgumentException('CPF informado na chave Pix inválido!');
             }
-            return $digitos;
+
+            // Cálculo dos dois dígitos verificadores (posições 9 e 10)
+            for ($t = 9; $t < 11; $t++) {
+                $soma = 0;
+                for ($c = 0; $c < $t; $c++) {
+                    $soma += (int) $cpf[$c] * (($t + 1) - $c);
+                }
+                $digito = ((10 * $soma) % 11) % 10;
+                if ((int) $cpf[$t] !== $digito) {
+                    throw new InvalidArgumentException('CPF informado na chave Pix inválido!');
+                }
+            }
+
+            return $cpf;
         }
 
         private static function validarCnpj(string $valor) : string {
@@ -136,22 +153,21 @@
             return $digitos;
         }
 
-        private static function validarTelefone(string $valor) : string {
-            $digitos = preg_replace('/\D+/', '', $valor) ?? '';
-            $len = strlen($digitos);
+        private static function validarTelefone(string $valor): string
+        {
+            $digitos = preg_replace('/\D/', '', $valor) ?? '';
 
-            if (($len === 12 || $len === 13) && str_starts_with($digitos, '55')) {
-                $semDdi = substr($digitos, 2);
-                if (self::isTelefoneBrSemDdiValido($semDdi)) {
-                    return '+55' . $digitos;
-                }
+            // Se já vier com o DDI 55 (12 dígitos para fixo ou 13 para celular), remove antes de validar
+            if ((strlen($digitos) === 12 || strlen($digitos) === 13) && str_starts_with($digitos, '55')) {
+                $digitos = substr($digitos, 2);
             }
 
-            if (($len === 10 || $len === 11) && self::isTelefoneBrSemDdiValido($digitos)) {
-                return '+55' . $digitos;
+            // Valida DDD (2 dígitos) + número (8 ou 9 dígitos)
+            if (strlen($digitos) !== 10 && strlen($digitos) !== 11) {
+                throw new InvalidArgumentException('Telefone informado na chave Pix inválido!');
             }
 
-            throw new InvalidArgumentException('Telefone inválido para a chave Pix');
+            return '+55' . $digitos;
         }
 
         private static function isCpfValido(string $digits) : bool {
