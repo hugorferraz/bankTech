@@ -70,7 +70,7 @@
                     $usuarioId
                 );
                 
-                if ($chaveBancoFinal !== null) {
+                if ($contaExistente !== null) {
                     throw new InvalidArgumentException(
                         sprintf('Esta chave já está cadastrada na conta "%s".', $contaExistente['nome_banco'])
                     );

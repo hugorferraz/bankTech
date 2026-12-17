@@ -117,10 +117,10 @@
         }
 
         //Registra exceções inesperadas no arquivo logs/app.log sem expor detalhes técnicos
-        private function regristrarLogErro(string $contexto, Throwable $e) : void {
+        private function registrarLogErro(string $contexto, Throwable $e) : void {
             $logDir = dirname(__DIR__, 2) . '/logs';
             if (is_dir($logDir)) {
-                error_log (sprintf("[%s] %s: %s em %s:%d\n", date('Y-m-d H:i:s'), $contexto, $e->getMessage(), $e->getFile(), $e->getFile()),
+                error_log (sprintf("[%s] %s: %s em %s:%d\n", date('Y-m-d H:i:s'), $contexto, $e->getMessage(), $e->getFile(), $e->getLine()),
                 3, $logDir . '/app.log');
             }
         }

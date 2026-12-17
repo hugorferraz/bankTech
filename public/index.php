@@ -165,7 +165,7 @@
                 $pdo = Conexao::getInstancia();
                 $categoriaRepo = new CategoriaRepository($pdo);
                 $categoriaService = new CategoriaService($categoriaRepo);
-                $categoriaController = new CategoriaController($categoriaSerive);
+                $categoriaController = new CategoriaController($categoriaService);
                 $categoriaController->criar();
                 break;
             
@@ -195,7 +195,7 @@
 
             //Rotas de transações
             case 'transacao_criar':
-                if (!AutenticacaoController::estaAutenticado()) {
+                if (!AutenticacaoService::estaAutenticado()) {
                     header('Location: /?rota=login');
                     exit;
                 }

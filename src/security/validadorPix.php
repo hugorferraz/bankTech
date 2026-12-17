@@ -5,7 +5,7 @@
 
     final class ValidadorPix {
         //Lista oficial dos 67 DDDs ativos no Brasil (Anatel)
-        private const DDD_VALIDOS = [
+        private const DDDS_VALIDOS = [
             11, 12, 13, 14, 15, 16, 17, 18, 19,
             21, 22, 24, 27, 28,
             31, 32, 33, 34, 35, 37, 38,
@@ -98,7 +98,7 @@
             return match ($tipo) {
                 'cpf' => preg_replace('/^(\d{3})(\d{3})(\d{3})(\d{2})$/', '$1.$2.$3-$4', $chave) ?? $chave,
                 'cnpj' => preg_replace('/^(\d{2})(\d{3})(\d{4})(\d{2})$/', '$1.$2.$3/$4-$5', $chave) ?? $chave,
-                'telefone' => preg_replace('/^|+55(\d{2})(\d{4,5})(\d{4})$/', '+55 ($1) $2-$3', $chave) ?? $chave,
+                'telefone' => preg_replace('/^\+55(\d{2})(\d{4,5})(\d{4})$/', '+55 ($1) $2-$3', $chave) ?? $chave,
                 default => $chave,
             };
         }

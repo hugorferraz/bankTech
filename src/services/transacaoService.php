@@ -20,7 +20,7 @@
         public function __construct(TransacaoRepository $transacaoRepository, ContaRepository $contaRepository, CategoriaRepository $categoriaRepository) {
             $this->transacaoRepository = $transacaoRepository;
             $this->contaRepository = $contaRepository;
-            $this->categoriRepository = $categoriaRepository;
+            $this->categoriaRepository = $categoriaRepository;
         }
 
 

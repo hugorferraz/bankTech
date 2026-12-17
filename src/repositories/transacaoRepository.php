@@ -45,7 +45,7 @@
 
         //Insere a transação e, caso já esteja como "pago", atualiza o saldo_atual da conta
         public function criar(int $usuarioId, int $contaId, int $categoriaId, string $descricao, string $valor, string $tipo, string $dataCompetencia, ?string $dataPagamento, string $status) : int {
-            $this->pdo->beginTransation();
+            $this->pdo->beginTransaction();
 
             try {
                 $sql = 'INSERT INTO transacoes (contas_id, categorias_id, compras_parceladas_id, descricao, valor, tipo, data_competencia, data_pagamento, status) 

@@ -56,7 +56,7 @@
 
                 $qtdCriadas = $this->categoriaService->gerarCategoriasPadrao();
 
-                $_SESSION['flash_erro'] = "{$qtdCriadas} categoria(s) padrão adicionada(s) com sucesso!";
+                $_SESSION['flash_sucesso'] = "{$qtdCriadas} categoria(s) padrão adicionada(s) com sucesso!";
                 $this->redirecionar('/?rota=dashboard');
 
             } catch (InvalidArgumentException | RuntimeException $e) {

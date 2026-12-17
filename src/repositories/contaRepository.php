@@ -40,7 +40,7 @@
         }
 
         //Busca uma conta ativa do usuário que já possui a chave Pix informada.
-        public function buscarPorChavePixEUsuario(string $chaveBanco, int $usuarioId, ?int $ignorarContaId = null) : array {
+        public function buscarPorChavePixEUsuario(string $chaveBanco, int $usuarioId, ?int $ignorarContaId = null) : ?array {
             $sql = 'SELECT id, nome_banco FROM contas
                     WHERE usuarios_id = :usuarios_id AND chave_banco = :chave_banco AND ativa = 1';
             
