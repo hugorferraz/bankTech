@@ -102,6 +102,16 @@
 
         //Registra exceções inesperadas no arquivo logs/app.log sem expor detalhes técnicos ao usuário
         private function registrarLogErro(string $contexto, Throwable $e) : void {
-            $logDir
+            $logDir = dirname(__DIR__, 2) . '/logs';
+            if (is_dir($logDir)) {
+                error_log(sprintf("[%s] %s: %s em %s:%d\n", date('Y-m-d H:i:s'), $contexto, $e->getMessage(), $e->getFile(), $e->getLine()), 
+                3, $logDir . '/app.log');
+            }
+        }
+
+        //Envia o cabeçalho HTTP Location e encerra a execução
+        private function redirecionar(string $destino) : never {
+            header("Location: {$destino}");
+            exit;
         }
     }
