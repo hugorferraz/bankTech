@@ -209,7 +209,7 @@
                 break;
             
             case 'transacao_efetivar':
-                if (!AutenticacaoController::estaAutenticado()) {
+                if (!AutenticacaoService::estaAutenticado()) {
                     header('Location: /?rota=login');
                     exit;
                 }

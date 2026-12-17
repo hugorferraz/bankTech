@@ -16,7 +16,7 @@
         public function listarRecentesPorUsuario(int $usuarioId, int $limite = 25) : array {
             $sql = 'SELECT t.id, t.contas_id, t.categorias_id, t.compras_parceladas_id, t.descricao, t.valor, t.tipo, t.data_competencia, t.data_pagamento, t.status,
                     c.nome_banco AS conta_nome, cat.descricao AS categoria_nome FROM transacoes t INNER JOIN contas c ON c.id = t.contas_id
-                    INNER JOIN categorias cat ON cat.id = t.categorias_id WHERE c.usuarios_id = :usuarios_id ORDER BY t.data_competencia DESC, t.id DESC
+                    LEFT JOIN categorias cat ON cat.id = t.categorias_id WHERE c.usuarios_id = :usuarios_id ORDER BY t.data_competencia DESC, t.id DESC
                     LIMIT :limite';
             
             $stmt = $this->pdo->prepare($sql);
@@ -41,6 +41,63 @@
             $transacao = $stmt->fetch();
 
             return $transacao !== false ? $transação : nulll;
+        }
+
+        public function transferir(int $usuarioId, int $contaOrigemId, int $contaDestinoId, string $descricao, string $valor, string $dataCompetencia) : int {
+            $this->pdo->beginTransaction();
+
+            try {
+                //Insere a SAÌDA na conta origem
+                $sql = 'INSERT INTO transacoes (contas_id, categorias_id, compras_parceladas_id, transacao_par_id, descricao, valor, tipo, data_competencia, data_pagamento, status)
+                        VALUES (:contas_id, NULL, NULL, :transacao_par_id, :descricao, :valor, :tipo, :data_competencia, :data_pagamento, :status)';
+                
+                $stmtSaida = $this->pdo->prepare($sql);
+                $stmtSaida->execute([
+                    ':contas_id' => $contaOrigemId,
+                    'transacao_id' => null,
+                    ':descricao' => $descricao,
+                    ':valor' => $valor,
+                    ':tipo' => 'tranferencia_saida',
+                    ':data_competencia' => $dataCompetencia,
+                    ':data_pagamento' => $dataPagamento,
+                    ':status' => 'pago',
+                ]);
+                $saidaId = (int) $this->pdo->lastInsertId();
+
+                //Insere a ENTRADA na conta de destino já apontando para a saída
+                $stmtEntrada = $this->pdo->prepare($sql);
+                $stmtEntrada->execute([
+                    ':contas_id' => $contaDestinoId,
+                    ':transacao_par_id' => $saidaId,
+                    ':descricao' => $descricao,
+                    ':valor' => $valor,
+                    ':tipo' => 'transferencia_entrada',
+                    ':data_competencia' => $dataCompetencia,
+                    ':data_pagamento' => $dataCompetencia,
+                    ':status' => 'pago', 
+                ]);
+                $entradaId = (int) $this->pdo->lastInsertId();
+
+                //Atualiza a saída para apontar de volta a entrada para a entrada
+                $stmtLimk = $this->prepare('UPDATE transacoes SET transacao_par_id = :par_id WHERE id = :id');
+                $stmtLink->execute([
+                    ':par_id' => $entradaId,
+                    ':id' => $saidaId,
+                ]);
+
+                //Ajusta o saldo das duas contas
+                $this->ajustarSaldoConta($contaOrigemId, $usuarioId, $valor, 'despesa');
+                $this->ajustarSaldoConta($contaDestinoId, $usuarioId, $valor, 'receita');
+
+                $this->pdo->commit();
+
+                return $saidaId;
+            } catch (Throwable $e) {
+                if ($this->pdo->inTransaction()) {
+                    $this->pdo->rollBack();
+                }
+                throw $e;
+            }
         }
 
         //Insere a transação e, caso já esteja como "pago", atualiza o saldo_atual da conta

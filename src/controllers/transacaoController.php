@@ -16,7 +16,8 @@
         }
 
         //Recebe os dados do formulário, valida CSRF e registra uma nova receita ou desoesa
-        public function criar() : void {
+        public function criar(): void
+        {
             if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
                 $this->redirecionar('/?rota=dashboard');
             }
@@ -25,29 +26,59 @@
                 $tokenCsrf = $_POST['csrf_token'] ?? null;
                 Seguranca::validarTokenCsrf(is_string($tokenCsrf) ? $tokenCsrf : null);
 
-                $contaId = filter_input(INPUT_POST, 'contas_id', FILTER_VALIDATE_INT);
-                $categoriaId = filter_input(INPUT_POST, 'categorias_id', FILTER_VALIDATE_INT);
-                $descricao = is_string($_POST['descricao'] ?? null) ? $_POST['descricao'] : '';
-                $valor = is_string($_POST['valor'] ?? null) ? $_POST['valor'] : '';
-                $tipo = is_string($_POST['tipo'] ?? null) ? $_POST['tipo'] : '';
+                $contaId         = filter_input(INPUT_POST, 'contas_id', FILTER_VALIDATE_INT);
+                $descricao       = is_string($_POST['descricao'] ?? null) ? $_POST['descricao'] : '';
+                $valor           = is_string($_POST['valor'] ?? null) ? $_POST['valor'] : '';
+                $tipo            = is_string($_POST['tipo'] ?? null) ? $_POST['tipo'] : '';
                 $dataCompetencia = is_string($_POST['data_competencia'] ?? null) ? $_POST['data_competencia'] : '';
-                $status = is_string($_POST['status'] ?? null) ? $_POST['status'] : 'pago';
+
+                // Fluxo de transferência entre contas
+                if ($tipo === 'transferencia') {
+                    $contaDestinoId = filter_input(INPUT_POST, 'conta_destino_id', FILTER_VALIDATE_INT);
+
+                    if ($contaId === false || $contaId === null || $contaDestinoId === false || $contaDestinoId === null) {
+                        throw new InvalidArgumentException('Selecione a conta de origem e a conta de destino válidas.');
+                    }
+
+                    $this->transacaoService->transferirEntreContas(
+                        $contaId,
+                        $contaDestinoId,
+                        $valor,
+                        $dataCompetencia,
+                        $descricao
+                    );
+
+                    $_SESSION['flash_sucesso'] = 'Transferência realizada com sucesso!';
+                    $this->redirecionar('/?rota=dashboard');
+                }
+
+                // Fluxo normal (receita ou despesa)
+                $categoriaId = filter_input(INPUT_POST, 'categorias_id', FILTER_VALIDATE_INT);
+                $status      = is_string($_POST['status'] ?? null) ? $_POST['status'] : 'pago';
 
                 if ($contaId === false || $contaId === null || $categoriaId === false || $categoriaId === null) {
                     throw new InvalidArgumentException('Selecione uma conta e uma categoria válida.');
                 }
 
-                $this->transacaoService->registrarTransacao($contaId, $categoriaId, $descricao, $valor, $tipo, $dataCompetencia, $status);
+                $this->transacaoService->registrarTransacao(
+                    $contaId,
+                    $categoriaId,
+                    $descricao,
+                    $valor,
+                    $tipo,
+                    $dataCompetencia,
+                    $status
+                );
 
                 $_SESSION['flash_sucesso'] = 'Lançamento registrado com sucesso!';
-                $this->redirecionar('/?rot=dashboard');
+                $this->redirecionar('/?rota=dashboard');
 
             } catch (InvalidArgumentException | RuntimeException $e) {
                 $_SESSION['flash_erro'] = $e->getMessage();
                 $this->redirecionar('/?rota=dashboard');
 
             } catch (Throwable $e) {
-                $this->registrarLogErro('Erro ao registrar transação0', $e);
+                $this->registrarLogErro('Erro ao registrar transação', $e);
                 $_SESSION['flash_erro'] = 'Ocorreu um erro interno ao registrar o lançamento.';
                 $this->redirecionar('/?rota=dashboard');
             }

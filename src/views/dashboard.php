@@ -65,12 +65,14 @@ $rotulosTiposChavePix = [
     <?php if ($erro !== null): ?>
         <div class="alert alert-danger alert-dismissible fade show py-2 small" role="alert" data-auto-dismiss="6000">
             <?= Seguranca::escapar($erro) ?>
+            <button type="button" class="btn-close py-2" data-bs-dismiss="alert" aria-label="Fechar"></button>
         </div>
     <?php endif; ?>
 
     <?php if ($sucesso !== null): ?>
         <div class="alert alert-success alert-dismissible fade show py-2 small" role="alert" data-auto-dismiss="4000">
             <?= Seguranca::escapar($sucesso) ?>
+            <button type="button" class="btn-close py-2" data-bs-dismiss="alert" aria-label="Fechar"></button>
         </div>
     <?php endif; ?>
 
@@ -284,7 +286,7 @@ $rotulosTiposChavePix = [
         </div>
     </div>
 
-    <!-- SEÇÃO 2: LANÇAMENTOS (RECEITAS E DESPESAS) -->
+    <!-- SEÇÃO 2: LANÇAMENTOS (RECEITAS, DESPESAS E TRANSFERÊNCIAS) -->
     <div class="row g-4 mb-5">
         <!-- Formulário de Novo Lançamento -->
         <div class="col-lg-4">
@@ -301,11 +303,12 @@ $rotulosTiposChavePix = [
                             <select class="form-select" id="tipo_transacao" name="tipo" required>
                                 <option value="despesa">Despesa (-)</option>
                                 <option value="receita">Receita (+)</option>
+                                <option value="transferencia">Transferência entre contas (⇄)</option>
                             </select>
                         </div>
 
                         <div class="mb-3">
-                            <label for="contas_id" class="form-label small fw-semibold">Conta</label>
+                            <label for="contas_id" class="form-label small fw-semibold" id="label_conta_origem">Conta</label>
                             <select class="form-select" id="contas_id" name="contas_id" required>
                                 <option value="">Selecione uma conta...</option>
                                 <?php foreach ($contas as $conta): ?>
@@ -316,7 +319,19 @@ $rotulosTiposChavePix = [
                             </select>
                         </div>
 
-                        <div class="mb-3">
+                        <div class="mb-3 d-none" id="bloco-conta-destino">
+                            <label for="conta_destino_id" class="form-label small fw-semibold">Conta de Destino</label>
+                            <select class="form-select" id="conta_destino_id" name="conta_destino_id">
+                                <option value="">Selecione a conta de destino...</option>
+                                <?php foreach ($contas as $conta): ?>
+                                    <option value="<?= (int) $conta['id'] ?>">
+                                        <?= Seguranca::escapar($conta['nome_banco']) ?>
+                                    </option>
+                                <?php endforeach; ?>
+                            </select>
+                        </div>
+
+                        <div class="mb-3" id="bloco-categoria">
                             <label for="categorias_id" class="form-label small fw-semibold">Categoria</label>
                             <select class="form-select" id="categorias_id" name="categorias_id" required>
                                 <option value="">Selecione uma categoria...</option>
@@ -344,7 +359,7 @@ $rotulosTiposChavePix = [
                             </div>
                         </div>
 
-                        <div class="mb-3">
+                        <div class="mb-3" id="bloco-status">
                             <label for="status_transacao" class="form-label small fw-semibold">Situação</label>
                             <select class="form-select" id="status_transacao" name="status" required>
                                 <option value="pago">Pago / Recebido</option>
@@ -352,7 +367,7 @@ $rotulosTiposChavePix = [
                             </select>
                         </div>
 
-                        <button type="submit" class="btn btn-success w-100 fw-semibold">Registrar Lançamento</button>
+                        <button type="submit" class="btn btn-success w-100 fw-semibold" id="btn-submit-transacao">Registrar Lançamento</button>
                     </form>
                 </div>
             </div>
@@ -384,14 +399,25 @@ $rotulosTiposChavePix = [
                                 <tbody>
                                     <?php foreach ($transacoes as $t): ?>
                                         <?php
-                                            $idTransacao = (int) $t['id'];
-                                            $ehReceita   = $t['tipo'] === 'receita';
-                                            $valorT      = (float) $t['valor'];
+                                            $idTransacao            = (int) $t['id'];
+                                            $ehTransferenciaSaida   = $t['tipo'] === 'transferencia_saida';
+                                            $ehTransferenciaEntrada = $t['tipo'] === 'transferencia_entrada';
+                                            $ehReceita              = $t['tipo'] === 'receita';
+                                            $ehEntrada              = $ehReceita || $ehTransferenciaEntrada;
+                                            $valorT                 = (float) $t['valor'];
                                         ?>
                                         <tr>
                                             <td class="small text-muted"><?= date('d/m/Y', strtotime($t['data_competencia'])) ?></td>
                                             <td class="fw-semibold"><?= Seguranca::escapar($t['descricao']) ?></td>
-                                            <td><span class="badge bg-light text-dark border"><?= Seguranca::escapar($t['categoria_nome']) ?></span></td>
+                                            <td>
+                                                <?php if ($ehTransferenciaSaida): ?>
+                                                    <span class="badge bg-secondary-subtle text-secondary border">Transf. Saída</span>
+                                                <?php elseif ($ehTransferenciaEntrada): ?>
+                                                    <span class="badge bg-info-subtle text-info-emphasis border">Transf. Entrada</span>
+                                                <?php else: ?>
+                                                    <span class="badge bg-light text-dark border"><?= Seguranca::escapar($t['categoria_nome'] ?? '—') ?></span>
+                                                <?php endif; ?>
+                                            </td>
                                             <td class="small"><?= Seguranca::escapar($t['conta_nome']) ?></td>
                                             <td>
                                                 <?php if ($t['status'] === 'pago'): ?>
@@ -400,8 +426,8 @@ $rotulosTiposChavePix = [
                                                     <span class="badge bg-warning-subtle text-warning-emphasis border">Pendente</span>
                                                 <?php endif; ?>
                                             </td>
-                                            <td class="text-end fw-bold <?= $ehReceita ? 'text-success' : 'text-danger' ?>">
-                                                <?= $ehReceita ? '+' : '-' ?> R$ <?= number_format($valorT, 2, ',', '.') ?>
+                                            <td class="text-end fw-bold <?= $ehEntrada ? 'text-success' : 'text-danger' ?>">
+                                                <?= $ehEntrada ? '+' : '-' ?> R$ <?= number_format($valorT, 2, ',', '.') ?>
                                             </td>
                                             <td class="text-end">
                                                 <?php if ($t['status'] === 'pendente'): ?>
@@ -519,31 +545,98 @@ $rotulosTiposChavePix = [
 <script src="/js/pix-mask.js"></script>
 <script>
 document.addEventListener('DOMContentLoaded', () => {
-    const selectTipo = document.getElementById('tipo_transacao');
-    const selectCat  = document.getElementById('categorias_id');
+    const selectTipo         = document.getElementById('tipo_transacao');
+    const selectContaOrigem  = document.getElementById('contas_id');
+    const labelContaOrigem   = document.getElementById('label_conta_origem');
+    const blocoContaDestino  = document.getElementById('bloco-conta-destino');
+    const selectContaDestino = document.getElementById('conta_destino_id');
+    const blocoCategoria     = document.getElementById('bloco-categoria');
+    const selectCat          = document.getElementById('categorias_id');
+    const inputDescricao     = document.getElementById('descricao_transacao');
+    const blocoStatus        = document.getElementById('bloco-status');
+    const btnSubmit          = document.getElementById('btn-submit-transacao');
 
-    if (selectTipo && selectCat) {
-        const filtrarCategorias = () => {
-            const tipoSelecionado = selectTipo.value;
-            selectCat.value = '';
+    const filtrarContaDestino = () => {
+        if (!selectContaOrigem || !selectContaDestino) return;
+        const origemId = selectContaOrigem.value;
+
+        Array.from(selectContaDestino.options).forEach((opt) => {
+            if (!opt.value) return;
+            const mesmaConta = opt.value === origemId;
+            opt.hidden   = mesmaConta;
+            opt.disabled = mesmaConta;
+            if (mesmaConta && selectContaDestino.value === origemId) {
+                selectContaDestino.value = '';
+            }
+        });
+    };
+
+    const atualizarCamposTipo = () => {
+        if (!selectTipo) return;
+        const tipoSelecionado = selectTipo.value;
+        const ehTransferencia = tipoSelecionado === 'transferencia';
+
+        if (labelContaOrigem) {
+            labelContaOrigem.textContent = ehTransferencia ? 'Conta de Origem' : 'Conta';
+        }
+
+        if (blocoContaDestino) {
+            blocoContaDestino.classList.toggle('d-none', !ehTransferencia);
+        }
+        if (selectContaDestino) {
+            selectContaDestino.required = ehTransferencia;
+        }
+
+        if (blocoCategoria) {
+            blocoCategoria.classList.toggle('d-none', ehTransferencia);
+        }
+        if (selectCat) {
+            selectCat.required = !ehTransferencia;
+            selectCat.value    = '';
             Array.from(selectCat.options).forEach((opt) => {
                 if (!opt.value) return;
                 opt.hidden = opt.dataset.tipo !== tipoSelecionado;
             });
-        };
-        selectTipo.addEventListener('change', filtrarCategorias);
-        filtrarCategorias();
-    }
-});
-// Fecha automaticamente qualquer alerta flash com o atributo data-auto-dismiss
-document.querySelectorAll('.alert[data-auto-dismiss]').forEach((alerta) => {
-    const tempo = parseInt(alerta.dataset.autoDismiss, 10) || 4000;
-    setTimeout(() => {
-        const instancia = bootstrap.Alert.getOrCreateInstance(alerta);
-        instancia.close();
-    }, tempo);
-});
+        }
 
+        if (inputDescricao) {
+            inputDescricao.required = !ehTransferencia;
+            inputDescricao.placeholder = ehTransferencia
+                ? 'Opcional (ex.: Reserva mensal)'
+                : 'Ex.: Almoço, Salário, Combustível';
+        }
+
+        if (blocoStatus) {
+            blocoStatus.classList.toggle('d-none', ehTransferencia);
+        }
+
+        if (btnSubmit) {
+            btnSubmit.textContent = ehTransferencia
+                ? 'Transferir Valor'
+                : 'Registrar Lançamento';
+        }
+
+        filtrarContaDestino();
+    };
+
+    if (selectTipo) {
+        selectTipo.addEventListener('change', atualizarCamposTipo);
+        atualizarCamposTipo();
+    }
+
+    if (selectContaOrigem) {
+        selectContaOrigem.addEventListener('change', filtrarContaDestino);
+    }
+
+    // Fecha automaticamente qualquer alerta flash com o atributo data-auto-dismiss
+    document.querySelectorAll('.alert[data-auto-dismiss]').forEach((alerta) => {
+        const tempo = parseInt(alerta.dataset.autoDismiss, 10) || 4000;
+        setTimeout(() => {
+            const instancia = bootstrap.Alert.getOrCreateInstance(alerta);
+            instancia.close();
+        }, tempo);
+    });
+});
 </script>
 </body>
 </html>

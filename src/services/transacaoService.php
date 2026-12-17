@@ -32,6 +32,57 @@
             return $this->transacaoRepository->listarRecentesPorUsuario($usuarioId, $limiteSeguro);
         }
 
+        public function transferirEntreContas(int $contaOrigemId, int $contaDestinoId, string $valorBruto, string $dataCompetencia, string $descricao = '') : int {
+            $usuarioId = AutenticacaoService::obterUsuarioId();
+
+            if ($contaOrigemId <= 0 || $contaDestino <= 0) {
+                throw new InvalidArgumentException('Selecione a conta de origem e a conta de destino.');
+            }
+
+            if ($contaOrigemId === $contaDestinoId) {
+                throw new InvalidArgumentException('A conta de origem e a conta de destino devem ser diferentes.');
+            }
+
+            //Garante que ambas as contas pertencem ao usuário logado
+            $contaOrigem = $this->contaRepository->buscarPorIdEUsuario($contaOrigemId, $usuarioId);
+            if ($contaOrigem === null) {
+                throw new InvalidArgumentException('Conta origem não encontrada.');
+            }
+
+            $contaDestino = $this->contaRepository->buscarPorIdEUsuario($contaDestinoId, $usuarioId);
+            if ($contaDestino === null) {
+                throw new InvalidArgumentException('Conta de destino não encontrada.');
+            }
+
+            //Normaliza o valor
+            $valorFormatado = $this->validarValor($valorBruto);
+
+            //Valida a data
+            $dataCompetencia = trim($dataCompetencia);
+            if ($dataCompetencia === '') {
+                $dataCompetencia = date('Y-m-d');
+            }
+            $dt = DateTimeImmutable::createFromFormat('Y-m-d', $dataCompetencia);
+            if ($dt === false || $dt->format('Y-m-d') !== $dataCompetencia) {
+                throw new InvalidArgumentException('Data da transferência inválida.');
+            }
+
+            //Se a descrição vier vazia, gera uma legível automaticamente
+            $descricao = trim($descricao);
+            if ($descricao === '') {
+                $descricao = "Tranferência: {$contaOrigem['nome_banco']} → {$contaDestino['nome_banco']}";
+            }
+
+            return $this->transacaoRepository->transferir(
+                $usuarioId,
+                $contaOrigemId,
+                $contaDestinoId,
+                $descricao,
+                $valorFormatado,
+                $dataCompetencia
+            );
+        }
+
         //Valida os dados de entrada, garante que a conta e categoria pertencem ao usuário e são compatíveis, e registra uma nova receita ou despesa
         public function registrarTransacao(int $contaId, int $categoriaId, string $descricao, string $valorBruto, string $tipo, string $dataCompetenciaBruta, 
         string $status = 'pago') : int {
