@@ -33,7 +33,96 @@
                     throw new InvalidArgumentException('Selecione uma conta válida.');
                 }
 
-                
+                $this->cartaoService->cadastrarCartao($contaId, $tipo, $nomeCartao, $ultimosDigitos, $limiteTotal);
+
+                $_SESSION['flash_sucesso'] = 'Cartão cadastrado com sucesso!';
+                $this->redirecionar('/?rota=dashboard#contas');
+
+            } catch (InvalidArgumentException | RuntimeException $e) {
+                $_SESSION['flash_erro'] = $e->getMessage();
+                $this->redirecionar('/?rota=dashboard#contas');
+
+            } catch (Throwable $e) {
+                $this->registrarLogErro('Erro ao cadastrar cartão.', $e);
+                $_SESSION['flash_erro'] = 'Ocorreu um erro interno ao cadastrar o cartão.';
+                $this->redirecionar('/?rota=dashboard#contas');
             }
+        }
+
+        //Recebe o novo limite via POST, valida CSRF e atualiza o cartão
+        public function atualizarLimite() : void {
+            if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+                $this->redirecionar('/?rota=dashboard');
+            }
+
+            try {
+                $tokenCsrf = $_POST['csrf_token'] ?? null;
+                Seguranca::validarTokenCsrf(is_string($tokenCsrf) ? $tokenCsrf : null);
+
+                $cartaoId = filter_input(INPUT_POST, 'cartao_id', FILTER_VALIDATE_INT);
+                $limiteTotal = is_string($_POST['limite_total'] ?? null) ? $_POST['limite_total'] : '';
+
+                if ($cartaoId === false || $cartaoId === null) {
+                    throw new InvalidArgumentException('Cartão Inválido.');
+                }
+
+                $this->cartaoService->atualizarLimiteCartao($cartaoId, $limiteTotal);
+
+                $_SESSION['flash_sucesso'] = 'Limite do cartão atualizado com sucesso!';
+                $this->redirecionar('/?rota=dashboard#cartoes');
+
+            } catch (InvalidArgumentException | RuntimeException $e) {
+                $_SESSION['flash_erro'] = $e->getMessage();
+                $this->redirecionar('/?rota=dashboard#cartoes');
+
+            } catch (Throwable $e) {
+                $this->registrarLogErro('Erro ao atualizar limite do cartão', $e);
+                $_SESSION['flash_erro'] = 'Ocorreu um erro interno ao atualizar o limite do cartão.';
+                $this->redirecionar('/?rota=dashboard#cartoes');
+            }
+        }
+
+        //Arquiva um cartão
+        public function arquivar() : void {
+            if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+                $this->redirecionar('/?rota=dashboard');
+            }
+
+            try {
+                $tokenCsrf = $_POST['csrf_token'] ?? null;
+                Seguranca::validarTokenCsrf(is_string($tokenCsrf) ? $tokenCsrf : null);
+
+                $cartaoId = filter_input(INPUT_POST, 'cartao_id', FILTER_VALIDATE_INT);
+
+                if ($cartaoId === false || $cartaoId === null) {
+                    throw new InvalidArgumentException('Cartão inválido');
+                }
+
+                $this->cartaoService->arquivarCartao($cartaoId);
+
+                $_SESSION['flash_sucesso'] = 'Cartão arquivado com sucesso!';
+                $this->redirecionar('/?rota=dashboard#contas');
+
+            } catch (InvalidArgumentException | RuntimeException $e) {
+                $_SESSION['flash_erro'] = $e->getMessage();
+                $this->redirecionar('/?dashboard#contas');
+
+            } catch (Throwable $e) {
+                $this->registrarLogErro('Erro ao arquivar o cartão', $e);
+                $_SESSION['flash_erro'] = 'Ocorreu um erro interno ao arquivar o cartão.';
+                $this->redirecionar('/?rota =dashboard#contas');
+            }
+        }
+
+        //Registra erros inesperados no log
+        private function registrarLogErro(string $contexto, Throwable $e) : void {
+            $mensagem = sprintf("[%s] %s: %s em %s:%d\n", date('Y-m-d H:i:s'), $contexto, $e->getMessage(), $e->getFile(), $e->getLine());
+            error_log($mensagem);
+        }
+
+        //Envia o cabeçalho HTTP Location e encerra a execução
+        private function redirecionar(string $destino) : never {
+            header("Location: {$destino}");
+            exit;
         }
     }

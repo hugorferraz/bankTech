@@ -17,6 +17,8 @@ $contas     = $contas ?? [];
 $saldoTotal = $saldoTotal ?? 0.0;
 $categorias = $categorias ?? [];
 $transacoes = $transacoes ?? [];
+$cartoes    = $cartoes ?? [];
+
 $hojeIso    = date('Y-m-d');
 
 $rotulosTipos = [
@@ -34,7 +36,20 @@ $rotulosTiposChavePix = [
     'aleatoria' => 'Aleatória',
 ];
 
+$rotulosTiposCartao = [
+    'debito'  => 'Débito',
+    'credito' => 'Crédito',
+    'ambos'   => 'Débito / Crédito',
+];
+
 $inicialUsuario = mb_strtoupper(mb_substr((string) $nomeUsuario, 0, 1));
+
+// Quantidade de cartões por conta (usa contas_id; se não vier na consulta, usa o nome da conta)
+$cartoesPorConta = [];
+foreach ($cartoes as $c) {
+    $chave = isset($c['contas_id']) ? 'id:' . (int) $c['contas_id'] : 'nome:' . ($c['conta_nome'] ?? '');
+    $cartoesPorConta[$chave] = ($cartoesPorConta[$chave] ?? 0) + 1;
+}
 ?>
 <!DOCTYPE html>
 <html lang="pt-BR">
@@ -64,6 +79,7 @@ $inicialUsuario = mb_strtoupper(mb_substr((string) $nomeUsuario, 0, 1));
         <symbol id="i-in" viewBox="0 0 24 24"><path d="M17 7 7 17M7 8v9h9"/></symbol>
         <symbol id="i-out" viewBox="0 0 24 24"><path d="M7 17 17 7M8 7h9v9"/></symbol>
         <symbol id="i-swap" viewBox="0 0 24 24"><path d="M7 4 3 8l4 4M3 8h14M17 20l4-4-4-4M21 16H7"/></symbol>
+        <symbol id="i-card" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7Zm0 3.5h18M7 15h3"/></symbol>
     </defs>
 </svg>
 
@@ -79,6 +95,7 @@ $inicialUsuario = mb_strtoupper(mb_substr((string) $nomeUsuario, 0, 1));
 
         <nav class="topnav" aria-label="Seções">
             <a href="#contas">Contas</a>
+            <a href="#cartoes">Cartões</a>
             <a href="#lancamentos">Lançamentos</a>
             <a href="#categorias">Categorias</a>
         </nav>
@@ -163,6 +180,9 @@ $inicialUsuario = mb_strtoupper(mb_substr((string) $nomeUsuario, 0, 1));
                                 $tipoTexto      = $rotulosTipos[$conta['tipo']] ?? $conta['tipo'];
                                 $tipoChaveAtual = $conta['tipo_chave'] ?? null;
                                 $chaveFormatada = ValidadorPix::formatarParaExibicao($conta['chave_banco'] ?? null, $tipoChaveAtual);
+                                $qtdCartoes     = $cartoesPorConta['id:' . $idConta]
+                                    ?? $cartoesPorConta['nome:' . $conta['nome_banco']]
+                                    ?? 0;
                             ?>
                             <div class="item acc">
                                 <div>
@@ -174,6 +194,13 @@ $inicialUsuario = mb_strtoupper(mb_substr((string) $nomeUsuario, 0, 1));
 
                                 <div class="item-meta d-flex flex-wrap align-items-center gap-2">
                                     <span class="tag"><?= Seguranca::escapar($tipoTexto) ?></span>
+                                    <?php if ($qtdCartoes > 0): ?>
+                                        <a href="#cartoes" class="card-link"
+                                           title="Ver cartões desta conta"
+                                           aria-label="<?= $qtdCartoes ?> cartão(ões) vinculado(s). Ir para Cartões">
+                                            <svg class="ico ico-sm"><use href="#i-card"/></svg><?= $qtdCartoes ?>
+                                        </a>
+                                    <?php endif; ?>
                                     <span>
                                         <?php if ($tipoChaveAtual !== null && isset($rotulosTiposChavePix[$tipoChaveAtual])): ?>
                                             <span class="tag tag-brand me-1"><?= Seguranca::escapar($rotulosTiposChavePix[$tipoChaveAtual]) ?></span>
@@ -331,7 +358,176 @@ $inicialUsuario = mb_strtoupper(mb_substr((string) $nomeUsuario, 0, 1));
         <?php endforeach; ?>
     </section>
 
-    <!-- SEÇÃO 2: LANÇAMENTOS (RECEITAS, DESPESAS E TRANSFERÊNCIAS) -->
+    <!-- SEÇÃO 2: CARTÕES -->
+    <section id="cartoes" class="section">
+        <div class="row g-4">
+            <!-- Listagem de Cartões Ativos -->
+            <div class="col-lg-8">
+                <div class="section-head">
+                    <h2>Meus Cartões</h2>
+                    <button type="button" class="btn btn-pine btn-sm d-lg-none" data-bs-toggle="offcanvas" data-bs-target="#sheetCartao">
+                        <svg class="ico ico-sm"><use href="#i-plus"/></svg> Novo cartão
+                    </button>
+                </div>
+
+                <div class="panel">
+                    <?php if (empty($cartoes)): ?>
+                        <div class="empty">
+                            <svg viewBox="0 0 72 72" fill="none" stroke="#9FB0AA" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <rect x="10" y="18" width="52" height="36" rx="6"/>
+                                <path d="M10 29h52M20 42h12"/>
+                            </svg>
+                            <p>Nenhum cartão cadastrado ainda. Use o formulário ao lado para vincular seus cartões de débito ou crédito às suas contas.</p>
+                        </div>
+                    <?php else: ?>
+                        <?php foreach ($cartoes as $cartao): ?>
+                            <?php
+                                $idCartao        = (int) $cartao['id'];
+                                $tipoCartaoLabel = $rotulosTiposCartao[$cartao['tipo']] ?? $cartao['tipo'];
+                                $limiteTotal     = $cartao['limite_total'] !== null ? (float) $cartao['limite_total'] : null;
+                                $classeTagTipo   = match ($cartao['tipo']) {
+                                    'credito' => 'tag-brand',
+                                    'ambos'   => 'tag-in',
+                                    default   => '',
+                                };
+                            ?>
+                            <div class="item acc">
+                                <div>
+                                    <div class="item-title">
+                                        <?= Seguranca::escapar($cartao['nome_cartao']) ?>
+                                        <span class="optional ms-1">•••• <?= Seguranca::escapar($cartao['ultimos_digitos']) ?></span>
+                                    </div>
+                                </div>
+
+                                <div class="money acc-money">
+                                    <?php if ($limiteTotal !== null && $limiteTotal > 0): ?>
+                                        Limite: R$ <?= number_format($limiteTotal, 2, ',', '.') ?>
+                                    <?php else: ?>
+                                        <span class="optional">Sem limite</span>
+                                    <?php endif; ?>
+                                </div>
+
+                                <div class="item-meta d-flex flex-wrap align-items-center gap-2">
+                                    <span class="tag <?= $classeTagTipo ?>"><?= Seguranca::escapar($tipoCartaoLabel) ?></span>
+                                    <span><?= Seguranca::escapar($cartao['conta_nome']) ?></span>
+                                </div>
+                                <div></div>
+
+                                <div class="item-actions">
+                                    <button type="button"
+                                            class="btn btn-quiet-out btn-sm"
+                                            data-bs-toggle="modal"
+                                            data-bs-target="#modalLimiteCartao<?= $idCartao ?>">
+                                        Editar limite
+                                    </button>
+
+                                    <form action="/?rota=cartao_arquivar" method="POST"
+                                          data-confirm="Arquivar este cartão?">
+                                        <input type="hidden" name="csrf_token" value="<?= Seguranca::escapar($tokenCsrf) ?>">
+                                        <input type="hidden" name="cartao_id" value="<?= $idCartao ?>">
+                                        <button type="submit" class="btn btn-quiet-out btn-sm">Arquivar</button>
+                                    </form>
+                                </div>
+                            </div>
+                            <div class="modal fade" id="modalLimiteCartao<?= $idCartao ?>" tabindex="-1" aria-hidden="true">
+                                <div class="modal-dialog modal-dialog-centered">
+                                    <div class="modal-content">
+                                        <form action="/?rota=cartao_atualizar_limite" method="POST" autocomplete="off">
+                                            <div class="modal-header">
+                                                <h5 class="modal-title">
+                                                    Limite — <?= Seguranca::escapar($cartao['nome_cartao']) ?> (•••• <?= Seguranca::escapar($cartao['ultimos_digitos']) ?>)
+                                                </h5>
+                                                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
+                                            </div>
+                                            <div class="modal-body">
+                                                <input type="hidden" name="csrf_token" value="<?= Seguranca::escapar($tokenCsrf) ?>">
+                                                <input type="hidden" name="cartao_id" value="<?= $idCartao ?>">
+
+                                                <label for="limite_cartao_<?= $idCartao ?>" class="form-label">
+                                                    Novo limite total <span class="optional">(deixe vazio para sem limite)</span>
+                                                </label>
+                                                <input type="text"
+                                                    class="form-control"
+                                                    id="limite_cartao_<?= $idCartao ?>"
+                                                    name="limite_total"
+                                                    inputmode="decimal"
+                                                    placeholder="0,00"
+                                                    value="<?= $limiteTotal !== null ? number_format($limiteTotal, 2, ',', '.') : '' ?>">
+                                            </div>
+                                            <div class="modal-footer">
+                                                <button type="button" class="btn btn-quiet-out" data-bs-dismiss="modal">Cancelar</button>
+                                                <button type="submit" class="btn btn-pine">Salvar limite</button>
+                                            </div>
+                                        </form>
+                                    </div>
+                                </div>
+                            </div>
+                        <?php endforeach; ?>
+                    <?php endif; ?>
+                </div>
+            </div>
+
+            <!-- Formulário de Novo Cartão -->
+            <div class="col-lg-4">
+                <div class="sticky-lg-col">
+                    <div class="sheet offcanvas-lg offcanvas-bottom" tabindex="-1" id="sheetCartao" aria-labelledby="sheetCartaoTitulo">
+                        <div class="offcanvas-header">
+                            <h5 class="offcanvas-title" id="sheetCartaoTitulo">Novo Cartão</h5>
+                            <button type="button" class="btn-close" data-bs-dismiss="offcanvas" data-bs-target="#sheetCartao" aria-label="Fechar"></button>
+                        </div>
+                        <div class="offcanvas-body sheet-body">
+                            <h3 class="panel-title d-none d-lg-block">Novo Cartão</h3>
+
+                            <form action="/?rota=cartao_criar" method="POST" autocomplete="off">
+                                <input type="hidden" name="csrf_token" value="<?= Seguranca::escapar($tokenCsrf) ?>">
+
+                                <div class="mb-3">
+                                    <label for="cartao_contas_id" class="form-label">Conta Vinculada</label>
+                                    <select class="form-select" id="cartao_contas_id" name="contas_id" required>
+                                        <option value="">Selecione uma conta...</option>
+                                        <?php foreach ($contas as $conta): ?>
+                                            <option value="<?= (int) $conta['id'] ?>">
+                                                <?= Seguranca::escapar($conta['nome_banco']) ?>
+                                            </option>
+                                        <?php endforeach; ?>
+                                    </select>
+                                </div>
+
+                                <div class="mb-3">
+                                    <label for="cartao_tipo" class="form-label">Tipo do Cartão</label>
+                                    <select class="form-select" id="cartao_tipo" name="tipo" required>
+                                        <option value="debito">Débito</option>
+                                        <option value="credito">Crédito</option>
+                                        <option value="ambos">Ambos (Débito e Crédito)</option>
+                                    </select>
+                                </div>
+
+                                <div class="mb-3">
+                                    <label for="nome_cartao" class="form-label">Nome no Cartão</label>
+                                    <input type="text" class="form-control" id="nome_cartao" name="nome_cartao" placeholder="Ex.: Hugo Ferraz" maxlength="100" required>
+                                </div>
+
+                                <div class="row g-3 mb-4">
+                                    <div class="col-5">
+                                        <label for="ultimos_digitos" class="form-label">4 dígitos finais</label>
+                                        <input type="text" class="form-control" id="ultimos_digitos" name="ultimos_digitos" placeholder="1234" maxlength="4" inputmode="numeric" pattern="\d{4}" required>
+                                    </div>
+                                    <div class="col-7">
+                                        <label for="limite_total" class="form-label">Limite <span class="optional">(opcional)</span></label>
+                                        <input type="text" class="form-control" id="limite_total" name="limite_total" placeholder="0,00" inputmode="decimal">
+                                    </div>
+                                </div>
+
+                                <button type="submit" class="btn btn-pine btn-lg-touch w-100">Cadastrar Cartão</button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- SEÇÃO 3: LANÇAMENTOS (RECEITAS, DESPESAS E TRANSFERÊNCIAS) -->
     <section id="lancamentos" class="section">
         <div class="row g-4">
             <!-- Listagem de Lançamentos Recentes -->
@@ -511,7 +707,7 @@ $inicialUsuario = mb_strtoupper(mb_substr((string) $nomeUsuario, 0, 1));
         </div>
     </section>
 
-    <!-- SEÇÃO 3: CATEGORIAS -->
+    <!-- SEÇÃO 4: CATEGORIAS -->
     <section id="categorias" class="section">
         <div class="row g-4">
             <!-- Listagem de Categorias Ativas -->
@@ -562,8 +758,8 @@ $inicialUsuario = mb_strtoupper(mb_substr((string) $nomeUsuario, 0, 1));
                             <button type="button" class="btn-close" data-bs-dismiss="offcanvas" data-bs-target="#sheetCategoria" aria-label="Fechar"></button>
                         </div>
                         <div class="offcanvas-body sheet-body">
-                            <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
-                                <h3 class="panel-title d-none d-lg-block m-0">Nova Categoria</h3>
+                            <div class="sheet-actions">
+                                <h3 class="panel-title d-none d-lg-block">Nova Categoria</h3>
                                 <form action="/?rota=categoria_padrao" method="POST" class="m-0">
                                     <input type="hidden" name="csrf_token" value="<?= Seguranca::escapar($tokenCsrf) ?>">
                                     <button type="submit" class="btn btn-quiet btn-sm">+ Gerar Padrão</button>

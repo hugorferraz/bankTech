@@ -341,3 +341,15 @@ h1, h2, h3, h4 { font-weight: 600; letter-spacing: -0.01em; margin: 0; }
 /* Linha do "Gerar Padrão" nas categorias */
 .sheet-actions { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
 .sheet-actions .panel-title { margin: 0; }
+
+/* ==========================================================
+   Atalho de cartões na lista de contas
+   ========================================================== */
+.card-link {
+    display: inline-flex; align-items: center; gap: 5px;
+    font-size: .75rem; font-weight: 600; line-height: 1;
+    padding: 4px 8px; border-radius: 6px;
+    background: var(--pine-soft); color: var(--pine);
+    border: 1px solid transparent; text-decoration: none;
+}
+.card-link:hover { background: #D3E5E0; color: var(--pine-hover); border-color: #B9D3CC; }

@@ -23,6 +23,10 @@
     require_once dirname(__DIR__) . '/src/services/transacaoService.php';
     require_once dirname(__DIR__) . '/src/controllers/transacaoController.php';
 
+    require_once dirname(__DIR__) . '/src/repositories/cartaoRepository.php';
+    require_once dirname(__DIR__) . '/src/services/cartaoService.php';
+    require_once dirname(__DIR__) . '/src/controllers/cartaoController.php';
+
     use BankTech\Config\EnvLoader;
     use BankTech\DataBase\Conexao;
     use BankTech\Security\Seguranca;
@@ -42,6 +46,10 @@
     use BankTech\Repositories\TransacaoRepository;
     use BankTech\Services\TransacaoService;
     use BankTech\Controllers\TransacaoController;
+
+    use BankTech\Repositories\CartaoRepository;
+    use BankTech\Services\CartaoService;
+    use BankTech\Controllers\CartaoController;
 
     try{
         //Ativa cabeçalhos HTTP e sessão blindada antes de tudo
@@ -107,15 +115,18 @@
                 $contaRepo = new ContaRepository($pdo);
                 $categoriaRepo = new CategoriaRepository($pdo);
                 $transacaoRepo = new TransacaoRepository($pdo);
+                $cartaoRepo = new CartaoRepository($pdo);
 
                 $contaService = new ContaService($contaRepo);
                 $categoriaService = new CategoriaService($categoriaRepo);
                 $transacaoService = new TransacaoService($transacaoRepo, $contaRepo, $categoriaRepo);
+                $cartaoService = new CartaoService($cartaoRepo);
 
                 $contas = $contaService->listarMinhasContas();
                 $saldoTotal = $contaService->calcularSaldoTotal();
                 $categorias = $categoriaService->listarMinhasCategorias();
                 $transacoes = $transacaoService->listarMinhasTransacoes(25);
+                $cartoes = $cartaoService->listarMeusCartoes();
 
                 require dirname(__DIR__) . '/src/views/dashboard.php';
                 break;
@@ -188,8 +199,8 @@
                 }
                 $pdo = Conexao::getInstancia();
                 $categoriaRepo = new CategoriaRepository($pdo);
-                $categoriaSerive = new CategoriaService($categoriaRepo);
-                $categoriaController = new CategoriaController($categoriaSerive);
+                $categoriaService = new CategoriaService($categoriaRepo);
+                $categoriaController = new CategoriaController($categoriaService);
                 $categoriaController->arquivar();
                 break;
 
@@ -234,6 +245,42 @@
                 $transacaoService = new TransacaoService($transacaoRepo, $contaRepo, $categoriaRepo);
                 $transacaoController = new TransacaoController($transacaoService);
                 $transacaoController->excluir();
+                break;
+
+            case 'cartao_criar':
+                if (!AutenticacaoService::estaAutenticado()) {
+                    header('Location: /?rota=login');
+                    exit;
+                }
+                $pdo = Conexao::getInstancia();
+                $cartaoRepo = new CartaoRepository($pdo);
+                $cartaoService = new CartaoService($cartaoRepo);
+                $cartaoController = new CartaoController($cartaoService);
+                $cartaoController->criar();
+                break;
+            
+            case 'cartao_atualizar_limite':
+                if (!AutenticacaoService::estaAutenticado()) {
+                    header('Location: /?rota=login');
+                    exit;
+                }
+                $pdo = Conexao::getInstancia();
+                $cartaoRepo = new CartaoRepository($pdo);
+                $cartaoService = new CartaoService($cartaoRepo);
+                $cartaoController = new CartaoController($cartaoService);
+                $cartaoController->atualizarLimite();
+                break;
+                
+            case 'cartao_arquivar':
+                if (!AutenticacaoService::estaAutenticado()) {
+                    header('Location: /?rota=login');
+                    exit;
+                }
+                $pdo = Conexao::getInstancia();
+                $cartaoRepo = new CartaoRepository($pdo);
+                $cartaoService = new CartaoService($cartaoRepo);
+                $cartaoController = new CartaoController($cartaoService);
+                $cartaoController->arquivar();
                 break;
 
             default:

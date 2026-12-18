@@ -54,6 +54,24 @@
             );
         }
 
+        //Atualiza o limite total de um cartão pertencente ao usuário logado
+        public function atualizarLimiteCartao(int $cartaoId, string $limiteBruto) : void {
+            $usuarioId = AutenticacaoService::getUsuarioIdLogado();
+
+            if ($cartaoId <= 0) {
+                throw new InvalidArgumentException('Cartão inválido.');
+            }
+
+            //Verifica se o cartão existe
+            $cartao = $this->cartaoRepository->buscarPorIdEUsuario($cartaoId, $usuarioId);
+            if ($cartao === null) {
+                throw new RuntimeException('Cartão não encontrado.');
+            }
+
+            $limiteTotal = $this->normalizarLimiteOpcional($limiteBruto);
+            $this->cartaoRepository->atualizarLimite($cartaoId, $usuarioId, $limiteTotal);
+        }
+
         //Retorna todos os cartões ativos pertencentes ao usuário logado.
         public function listarMeusCartoes() : array {
             $usuarioId = AutenticacaoService::getUsuarioIdLogado();

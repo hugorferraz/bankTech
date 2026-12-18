@@ -24,6 +24,21 @@
             return (int) $this->pdo->lastInsertId();
         }
 
+        //Atualiza o limite total de um cartão pertencente ao usuário logado.
+        public function atualizarLimite(int $cartaoId, int $usuarioId, ?string $limiteTotal) : bool {
+            $sql = 'UPDATE cartoes SET limite_total = :limite_total WHERE id = :id
+                    AND usuarios_id = :usuarios_id AND ativa = 1';
+            
+            $stmt = $this->pdo->prepare($sql);
+            $stmt->execute([
+                ':limite_total' => $limiteTotal,
+                ':id' => $cartaoId,
+                ':usuarios_id' => $usuarioId,
+            ]);
+
+            return $stmt->rowCount() > 0;
+        }
+
         public function listarAtivosPorUsuario(int $usuarioId) : array {
             $sql = 'SELECT c.id, c.contas_id, co.nome_banco AS conta_nome, c.tipo, c.nome_cartao, c.ultimos_digitos, c.limite_total
                     FROM cartoes c INNER JOIN contas co ON co.id = c.contas_id WHERE c.usuarios_id = :usuarios_id AND c.ativa = 1
