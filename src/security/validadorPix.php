@@ -70,11 +70,11 @@
             }
 
             if ($len === 11) {
-                $ehCpf = self::validarCpf($digitos);
-                $ehTel = self::validarTelefone($digitos);
+                $ehCpf = self::isCpfValido($digitos);
+                $ehTel = self::isTelefoneBrSemDdiValido($digitos);
 
                 if ($ehCpf && $ehTel) {
-                    throw new InvalidArgumentException('Os 11 dígitos informados são válidos tanto para COF quanto para celular. Selecione o tipo da chave pix antes de salvar.');
+                    throw new InvalidArgumentException('Os 11 dígitos informados são válidos tanto para CPF quanto para celular. Selecione o tipo da chave Pix antes de salvar.');
                 }
 
                 if ($ehCpf) {
@@ -175,7 +175,7 @@
                 return false;
             }
 
-            for ($$t = 9; $t < 11; $t++) {
+            for ($t = 9; $t < 11; $t++) {
                 $soma = 0;
                 for ($i = 0; $i < $t; $i++) {
                     $soma += (int) $digits[$i] * (($t + 1) - $i);
@@ -191,7 +191,7 @@
             return true;
         }
 
-        private static function inCnpjValido(string $digits) : bool {
+        private static function isCnpjValido(string $digits) : bool {
             if (strlen($digits) !== 14 || preg_match('/^(\d)\1{13}$/', $digits) === 1) {
                 return false;
             }
