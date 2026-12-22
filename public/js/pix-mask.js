@@ -43,11 +43,15 @@ document.addEventListener('DOMContentLoaded', () => {
                 .replace(/(\d{4})(\d)/, '$1-$2');
         };
 
-        const formatarTelefone = (d) => {
-            // Remove DDI 55 se o usuário já digitou 12 ou 13 dígitos começando com 55
+        const formatarTelefone = (bruto) => {
+            // Remove o "+55" que a própria máscara inseriu no campo antes de extrair os dígitos
+            let d = apenasDigitos(bruto.replace(/^\+55\s*/, ''));
+
+            // Se o usuário colou 12 ou 13 dígitos começando com 55 (sem o "+"), remove o DDI
             if ((d.length === 12 || d.length === 13) && d.startsWith('55')) {
                 d = d.slice(2);
             }
+
             d = d.slice(0, 11);
             if (d.length === 0) return '';
             if (d.length <= 2) return `+55 (${d}`;
@@ -82,7 +86,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 return;
             }
             if (tipo === 'telefone') {
-                inputChave.value = formatarTelefone(apenasDigitos(bruto));
+                inputChave.value = formatarTelefone(bruto);
                 return;
             }
             if (tipo === 'aleatoria') {
@@ -115,7 +119,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 if (ehCpf && ehTel) {
                     if (avisoAmbiguo) avisoAmbiguo.classList.remove('d-none');
                 } else if (ehTel && !ehCpf) {
-                    inputChave.value = formatarTelefone(digitos);
+                    inputChave.value = formatarTelefone(bruto);
                 } else {
                     inputChave.value = formatarCpf(digitos);
                 }

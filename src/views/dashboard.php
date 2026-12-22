@@ -18,6 +18,7 @@ $saldoTotal = $saldoTotal ?? 0.0;
 $categorias = $categorias ?? [];
 $transacoes = $transacoes ?? [];
 $cartoes    = $cartoes ?? [];
+$chavesPix  = $chavesPix ?? [];
 
 $hojeIso    = date('Y-m-d');
 
@@ -50,6 +51,13 @@ foreach ($cartoes as $c) {
     $chave = isset($c['contas_id']) ? 'id:' . (int) $c['contas_id'] : 'nome:' . ($c['conta_nome'] ?? '');
     $cartoesPorConta[$chave] = ($cartoesPorConta[$chave] ?? 0) + 1;
 }
+
+// Chaves Pix agrupadas por conta (usa contas_id; se não vier na consulta, usa o nome da conta)
+$chavesPorConta = [];
+foreach ($chavesPix as $p) {
+    $chave = isset($p['contas_id']) ? 'id:' . (int) $p['contas_id'] : 'nome:' . ($p['conta_nome'] ?? '');
+    $chavesPorConta[$chave][] = $p;
+}
 ?>
 <!DOCTYPE html>
 <html lang="pt-BR">
@@ -79,6 +87,7 @@ foreach ($cartoes as $c) {
         <symbol id="i-in" viewBox="0 0 24 24"><path d="M17 7 7 17M7 8v9h9"/></symbol>
         <symbol id="i-out" viewBox="0 0 24 24"><path d="M7 17 17 7M8 7h9v9"/></symbol>
         <symbol id="i-swap" viewBox="0 0 24 24"><path d="M7 4 3 8l4 4M3 8h14M17 20l4-4-4-4M21 16H7"/></symbol>
+        <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
         <symbol id="i-card" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7Zm0 3.5h18M7 15h3"/></symbol>
     </defs>
 </svg>
@@ -178,11 +187,12 @@ foreach ($cartoes as $c) {
                                 $idConta        = (int) $conta['id'];
                                 $saldoAtual     = (float) $conta['saldo_atual'];
                                 $tipoTexto      = $rotulosTipos[$conta['tipo']] ?? $conta['tipo'];
-                                $tipoChaveAtual = $conta['tipo_chave'] ?? null;
-                                $chaveFormatada = ValidadorPix::formatarParaExibicao($conta['chave_banco'] ?? null, $tipoChaveAtual);
                                 $qtdCartoes     = $cartoesPorConta['id:' . $idConta]
                                     ?? $cartoesPorConta['nome:' . $conta['nome_banco']]
                                     ?? 0;
+                                $chavesConta    = $chavesPorConta['id:' . $idConta]
+                                    ?? $chavesPorConta['nome:' . $conta['nome_banco']]
+                                    ?? [];
                             ?>
                             <div class="item acc">
                                 <div>
@@ -201,14 +211,39 @@ foreach ($cartoes as $c) {
                                             <svg class="ico ico-sm"><use href="#i-card"/></svg><?= $qtdCartoes ?>
                                         </a>
                                     <?php endif; ?>
-                                    <span>
-                                        <?php if ($tipoChaveAtual !== null && isset($rotulosTiposChavePix[$tipoChaveAtual])): ?>
-                                            <span class="tag tag-brand me-1"><?= Seguranca::escapar($rotulosTiposChavePix[$tipoChaveAtual]) ?></span>
-                                        <?php endif; ?>
-                                        <?= Seguranca::escapar($chaveFormatada) ?>
-                                    </span>
                                 </div>
                                 <div></div>
+
+                                <div class="acc-pix">
+                                    <span class="acc-pix-label">Chaves Pix</span>
+                                    <ul class="pix-list">
+
+                                        <?php foreach ($chavesConta as $pix): ?>
+                                            <?php
+                                                $idPix       = (int) $pix['id'];
+                                                $tipoPixRot  = $rotulosTiposChavePix[$pix['tipo_chave']] ?? $pix['tipo_chave'];
+                                                $chavePixFmt = ValidadorPix::formatarParaExibicao($pix['chave'], $pix['tipo_chave']);
+                                            ?>
+                                            <li class="pix-chip">
+                                                <span class="pix-chip-tipo"><?= Seguranca::escapar($tipoPixRot) ?></span>
+                                                <span class="pix-chip-chave"><?= Seguranca::escapar($chavePixFmt) ?></span>
+                                                <form action="/?rota=pix_excluir" method="POST" data-confirm="Excluir esta chave Pix?">
+                                                    <input type="hidden" name="csrf_token" value="<?= Seguranca::escapar($tokenCsrf) ?>">
+                                                    <input type="hidden" name="chave_pix_id" value="<?= $idPix ?>">
+                                                    <button type="submit" class="pix-remove" aria-label="Excluir chave Pix <?= Seguranca::escapar($chavePixFmt) ?>">
+                                                        <svg class="ico ico-sm"><use href="#i-x"/></svg>
+                                                    </button>
+                                                </form>
+                                            </li>
+                                        <?php endforeach; ?>
+
+                                        <li>
+                                            <button type="button" class="pix-add" data-bs-toggle="modal" data-bs-target="#modalPix<?= $idConta ?>">
+                                                <svg class="ico ico-sm"><use href="#i-plus"/></svg> Chave
+                                            </button>
+                                        </li>
+                                    </ul>
+                                </div>
 
                                 <div class="item-actions">
                                     <button
@@ -261,26 +296,6 @@ foreach ($cartoes as $c) {
                                     </select>
                                 </div>
 
-                                <div class="mb-3" data-pix-group>
-                                    <label for="chave_banco" class="form-label">
-                                        Chave Pix <span class="optional">(opcional)</span>
-                                    </label>
-                                    <div class="input-group">
-                                        <select class="form-select" name="tipo_chave" data-pix-tipo aria-label="Tipo de chave Pix">
-                                            <option value="">Automático</option>
-                                            <?php foreach ($rotulosTiposChavePix as $valorChave => $labelChave): ?>
-                                                <option value="<?= Seguranca::escapar($valorChave) ?>">
-                                                    <?= Seguranca::escapar($labelChave) ?>
-                                                </option>
-                                            <?php endforeach; ?>
-                                        </select>
-                                        <input type="text" class="form-control" id="chave_banco" name="chave_banco" data-pix-input placeholder="CPF, CNPJ, celular, e-mail ou EVP" maxlength="150">
-                                    </div>
-                                    <div class="form-text text-warning-emphasis d-none" data-pix-aviso>
-                                        Estes 11 dígitos são válidos como CPF e Celular. Selecione o tipo ao lado para confirmar.
-                                    </div>
-                                </div>
-
                                 <div class="mb-4">
                                     <label for="saldo_inicial" class="form-label">Saldo Inicial (R$)</label>
                                     <input type="text" class="form-control" id="saldo_inicial" name="saldo_inicial" placeholder="0,00" value="0,00" inputmode="decimal">
@@ -298,8 +313,6 @@ foreach ($cartoes as $c) {
         <?php foreach ($contas as $conta): ?>
             <?php
                 $idConta        = (int) $conta['id'];
-                $tipoChaveAtual = $conta['tipo_chave'] ?? null;
-                $chaveFormatada = ValidadorPix::formatarParaExibicao($conta['chave_banco'] ?? null, $tipoChaveAtual);
             ?>
             <div class="modal fade" id="modalEditarConta<?= $idConta ?>" tabindex="-1" aria-hidden="true">
                 <div class="modal-dialog modal-dialog-centered modal-fullscreen-sm-down">
@@ -329,27 +342,47 @@ foreach ($cartoes as $c) {
                                     </select>
                                 </div>
 
-                                <div class="mb-0" data-pix-group>
-                                    <label class="form-label">Chave Pix</label>
+                            </div>
+                            <div class="modal-footer mt-auto">
+                                <button type="button" class="btn btn-quiet" data-bs-dismiss="modal">Cancelar</button>
+                                <button type="submit" class="btn btn-pine">Salvar Alterações</button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Modal de nova chave Pix da conta -->
+            <div class="modal fade" id="modalPix<?= $idConta ?>" tabindex="-1" aria-hidden="true">
+                <div class="modal-dialog modal-dialog-centered">
+                    <div class="modal-content">
+                        <form action="/?rota=pix_criar" method="POST" autocomplete="off">
+                            <div class="modal-header">
+                                <h5 class="modal-title">Nova chave Pix <span class="optional">· <?= Seguranca::escapar($conta['nome_banco']) ?></span></h5>
+                                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
+                            </div>
+                            <div class="modal-body">
+                                <input type="hidden" name="csrf_token" value="<?= Seguranca::escapar($tokenCsrf) ?>">
+                                <input type="hidden" name="contas_id" value="<?= $idConta ?>">
+
+                                <div data-pix-group>
+                                    <label for="pix_chave_<?= $idConta ?>" class="form-label">Chave Pix</label>
                                     <div class="input-group">
-                                        <select class="form-select" name="tipo_chave" data-pix-tipo aria-label="Tipo de chave Pix">
-                                            <option value="">Automático</option>
+                                        <select class="form-select" name="tipo_chave" data-pix-tipo aria-label="Tipo de chave Pix" required>
                                             <?php foreach ($rotulosTiposChavePix as $valorChave => $labelChave): ?>
-                                                <option value="<?= Seguranca::escapar($valorChave) ?>" <?= $tipoChaveAtual === $valorChave ? 'selected' : '' ?>>
-                                                    <?= Seguranca::escapar($labelChave) ?>
-                                                </option>
+                                                <option value="<?= Seguranca::escapar($valorChave) ?>"><?= Seguranca::escapar($labelChave) ?></option>
                                             <?php endforeach; ?>
                                         </select>
-                                        <input type="text" class="form-control" name="chave_banco" data-pix-input value="<?= Seguranca::escapar($chaveFormatada === '—' ? '' : $chaveFormatada) ?>" maxlength="150">
+                                        <input type="text" class="form-control" id="pix_chave_<?= $idConta ?>" name="chave" data-pix-input placeholder="Digite a chave Pix" maxlength="150" required>
                                     </div>
                                     <div class="form-text text-warning-emphasis d-none" data-pix-aviso>
                                         Estes 11 dígitos são válidos como CPF e Celular. Selecione o tipo ao lado para confirmar.
                                     </div>
                                 </div>
                             </div>
-                            <div class="modal-footer mt-auto">
+                            <div class="modal-footer">
                                 <button type="button" class="btn btn-quiet" data-bs-dismiss="modal">Cancelar</button>
-                                <button type="submit" class="btn btn-pine">Salvar Alterações</button>
+                                <button type="submit" class="btn btn-pine">Cadastrar chave</button>
                             </div>
                         </form>
                     </div>
@@ -415,7 +448,7 @@ foreach ($cartoes as $c) {
 
                                 <div class="item-actions">
                                     <button type="button"
-                                            class="btn btn-quiet-out btn-sm"
+                                            class="btn btn-quiet btn-sm"
                                             data-bs-toggle="modal"
                                             data-bs-target="#modalLimiteCartao<?= $idCartao ?>">
                                         Editar limite
@@ -427,39 +460,6 @@ foreach ($cartoes as $c) {
                                         <input type="hidden" name="cartao_id" value="<?= $idCartao ?>">
                                         <button type="submit" class="btn btn-quiet-out btn-sm">Arquivar</button>
                                     </form>
-                                </div>
-                            </div>
-                            <div class="modal fade" id="modalLimiteCartao<?= $idCartao ?>" tabindex="-1" aria-hidden="true">
-                                <div class="modal-dialog modal-dialog-centered">
-                                    <div class="modal-content">
-                                        <form action="/?rota=cartao_atualizar_limite" method="POST" autocomplete="off">
-                                            <div class="modal-header">
-                                                <h5 class="modal-title">
-                                                    Limite — <?= Seguranca::escapar($cartao['nome_cartao']) ?> (•••• <?= Seguranca::escapar($cartao['ultimos_digitos']) ?>)
-                                                </h5>
-                                                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
-                                            </div>
-                                            <div class="modal-body">
-                                                <input type="hidden" name="csrf_token" value="<?= Seguranca::escapar($tokenCsrf) ?>">
-                                                <input type="hidden" name="cartao_id" value="<?= $idCartao ?>">
-
-                                                <label for="limite_cartao_<?= $idCartao ?>" class="form-label">
-                                                    Novo limite total <span class="optional">(deixe vazio para sem limite)</span>
-                                                </label>
-                                                <input type="text"
-                                                    class="form-control"
-                                                    id="limite_cartao_<?= $idCartao ?>"
-                                                    name="limite_total"
-                                                    inputmode="decimal"
-                                                    placeholder="0,00"
-                                                    value="<?= $limiteTotal !== null ? number_format($limiteTotal, 2, ',', '.') : '' ?>">
-                                            </div>
-                                            <div class="modal-footer">
-                                                <button type="button" class="btn btn-quiet-out" data-bs-dismiss="modal">Cancelar</button>
-                                                <button type="submit" class="btn btn-pine">Salvar limite</button>
-                                            </div>
-                                        </form>
-                                    </div>
                                 </div>
                             </div>
                         <?php endforeach; ?>
@@ -525,6 +525,47 @@ foreach ($cartoes as $c) {
                 </div>
             </div>
         </div>
+
+        <!-- Modais de limite dos cartões -->
+        <?php foreach ($cartoes as $cartao): ?>
+            <?php
+                $idCartao    = (int) $cartao['id'];
+                $limiteTotal = $cartao['limite_total'] !== null ? (float) $cartao['limite_total'] : null;
+            ?>
+            <div class="modal fade" id="modalLimiteCartao<?= $idCartao ?>" tabindex="-1" aria-hidden="true">
+                <div class="modal-dialog modal-dialog-centered">
+                    <div class="modal-content">
+                        <form action="/?rota=cartao_atualizar_limite" method="POST" autocomplete="off">
+                            <div class="modal-header">
+                                <h5 class="modal-title">
+                                    Limite <span class="optional">· <?= Seguranca::escapar($cartao['nome_cartao']) ?> •••• <?= Seguranca::escapar($cartao['ultimos_digitos']) ?></span>
+                                </h5>
+                                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
+                            </div>
+                            <div class="modal-body">
+                                <input type="hidden" name="csrf_token" value="<?= Seguranca::escapar($tokenCsrf) ?>">
+                                <input type="hidden" name="cartao_id" value="<?= $idCartao ?>">
+
+                                <label for="limite_cartao_<?= $idCartao ?>" class="form-label">
+                                    Novo limite total <span class="optional">(deixe vazio para sem limite)</span>
+                                </label>
+                                <input type="text"
+                                       class="form-control"
+                                       id="limite_cartao_<?= $idCartao ?>"
+                                       name="limite_total"
+                                       inputmode="decimal"
+                                       placeholder="0,00"
+                                       value="<?= $limiteTotal !== null ? number_format($limiteTotal, 2, ',', '.') : '' ?>">
+                            </div>
+                            <div class="modal-footer">
+                                <button type="button" class="btn btn-quiet" data-bs-dismiss="modal">Cancelar</button>
+                                <button type="submit" class="btn btn-pine">Salvar limite</button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        <?php endforeach; ?>
     </section>
 
     <!-- SEÇÃO 3: LANÇAMENTOS (RECEITAS, DESPESAS E TRANSFERÊNCIAS) -->

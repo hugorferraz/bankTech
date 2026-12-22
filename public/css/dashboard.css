@@ -353,3 +353,42 @@ h1, h2, h3, h4 { font-weight: 600; letter-spacing: -0.01em; margin: 0; }
     border: 1px solid transparent; text-decoration: none;
 }
 .card-link:hover { background: #D3E5E0; color: var(--pine-hover); border-color: #B9D3CC; }
+
+/* ==========================================================
+   Chaves Pix dentro do card da conta
+   ========================================================== */
+.acc-pix { grid-column: 1 / -1; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line-soft); }
+.acc-pix-label { display: block; font-size: .75rem; font-weight: 500; color: var(--muted); margin-bottom: 8px; }
+
+.pix-list { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+
+.pix-chip {
+    display: inline-flex; align-items: center; gap: 8px;
+    max-width: 100%; min-height: 34px;
+    padding: 3px 4px 3px 8px;
+    border: 1px solid var(--line); border-radius: 8px;
+    background: #F7F9F8; font-size: .8125rem;
+}
+.pix-chip--fixed { padding-right: 10px; }
+.pix-chip-tipo {
+    flex: none; font-size: .6875rem; font-weight: 600; line-height: 1;
+    color: var(--pine); background: var(--pine-soft);
+    padding: 4px 6px; border-radius: 5px;
+}
+.pix-chip-chave { min-width: 0; overflow-wrap: anywhere; }
+.pix-chip form { margin: 0; flex: none; }
+
+.pix-remove {
+    width: 28px; height: 28px; display: grid; place-items: center;
+    border: 0; border-radius: 6px; background: transparent; color: var(--muted);
+}
+.pix-remove:hover, .pix-remove:focus-visible { background: var(--out-soft); color: var(--out); }
+@media (pointer: coarse) { .pix-remove { width: 34px; height: 34px; } }
+
+.pix-add {
+    min-height: 34px; padding: 0 12px;
+    display: inline-flex; align-items: center; gap: 6px;
+    border: 1px dashed #B5C2BD; border-radius: 8px; background: transparent;
+    color: var(--pine); font-size: .8125rem; font-weight: 500;
+}
+.pix-add:hover, .pix-add:focus-visible { background: var(--pine-soft); border-color: var(--pine); }

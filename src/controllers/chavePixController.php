@@ -47,4 +47,48 @@
                 $this->redirecionar('/?rota=dashboard#pix');
             }
         }
+
+        //Exclui uma chave Pix pertencente ao Usuário
+        public function excluir() : void {
+            if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+                $this->redirecionar('/?rota=dashboard');
+            }
+
+            try {
+                $tokenCsrf = $_POST['csrf_token'] ?? null;
+                Seguranca::validarTokenCsrf(is_string($tokenCsrf) ? $tokenCsrf : null);
+
+                $chavePixId = filter_input(INPUT_POST, 'chave_pix_id', FILTER_VALIDATE_INT);
+
+                if ($chavePixId === false || $chavePixId === null) {
+                    throw new InvalidArgumentException('Chave Pix inváida.');
+                }
+
+                $this->chavePixService->excluirChavePix($chavePixId);
+
+                $_SESSION['flash_sucesso'] = 'Chave Pix excluída com sucesso!';
+                $this->redirecionar('/?rota=dashboard#pix');
+
+            } catch (InvalidArgumentException | RuntimeException $e) {
+                $_SESSION['flash_erro'] = $e->getMessage();
+                $this->redirecionar('/?rota=dashboard#pix');
+
+            } catch (Throwable $e) {
+                $this->redirecionarLogErro('Erro ao excluir chave Pix', $e);
+                $_SESSION['flash_erro'] = 'Ocorreu um erro interno ao excluir a chave Pix.';
+                $this->redirecionar('/?rota=dashboard#pix');
+            }
+        }
+
+        //Redireciona o navegador para a rota informada.
+        private function redirecionar(string $url) : never {
+            header("Location: {$url}");
+            exit;
+        }
+
+        //Registra erros inesperados no log interno
+        private function registrarLogErro(string $contexto, Throwable $e): void {
+            $mensagem = sprintf("[%s] %s: %s em %s:%d\n", date('Y-m-d H:i:s'), $contexto, $e->getMessage(), $e->getFile(), $e->getLine());
+            error_log($mensagem);
+        }
     }

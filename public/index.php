@@ -27,6 +27,10 @@
     require_once dirname(__DIR__) . '/src/services/cartaoService.php';
     require_once dirname(__DIR__) . '/src/controllers/cartaoController.php';
 
+    require_once dirname(__DIR__) . '/src/repositories/chavePixRepository.php';
+    require_once dirname(__DIR__) . '/src/services/chavePixService.php';
+    require_once dirname(__DIR__) . '/src/controllers/chavePixController.php';
+
     use BankTech\Config\EnvLoader;
     use BankTech\DataBase\Conexao;
     use BankTech\Security\Seguranca;
@@ -50,6 +54,10 @@
     use BankTech\Repositories\CartaoRepository;
     use BankTech\Services\CartaoService;
     use BankTech\Controllers\CartaoController;
+
+    use BankTech\Repositories\ChavePixRepository;
+    use BankTech\Services\ChavePixService;
+    use BankTech\Controllers\ChavePixController;
 
     try{
         //Ativa cabeçalhos HTTP e sessão blindada antes de tudo
@@ -116,17 +124,20 @@
                 $categoriaRepo = new CategoriaRepository($pdo);
                 $transacaoRepo = new TransacaoRepository($pdo);
                 $cartaoRepo = new CartaoRepository($pdo);
+                $chavePixRepo = new ChavePixRepository($pdo);
 
                 $contaService = new ContaService($contaRepo);
                 $categoriaService = new CategoriaService($categoriaRepo);
                 $transacaoService = new TransacaoService($transacaoRepo, $contaRepo, $categoriaRepo);
                 $cartaoService = new CartaoService($cartaoRepo);
+                $chavePixService = new ChavePixService($chavePixRepo);
 
                 $contas = $contaService->listarMinhasContas();
                 $saldoTotal = $contaService->calcularSaldoTotal();
                 $categorias = $categoriaService->listarMinhasCategorias();
                 $transacoes = $transacaoService->listarMinhasTransacoes(25);
                 $cartoes = $cartaoService->listarMeusCartoes();
+                $chavesPix = $chavePixService->listarMinhasChaves();
 
                 require dirname(__DIR__) . '/src/views/dashboard.php';
                 break;
@@ -281,6 +292,30 @@
                 $cartaoService = new CartaoService($cartaoRepo);
                 $cartaoController = new CartaoController($cartaoService);
                 $cartaoController->arquivar();
+                break;
+            
+            case 'pix_criar':
+                if (!AutenticacaoService::estaAutenticado()) {
+                    header('Location: /?rota=login');
+                    exit;
+                }
+                $pdo = Conexao::getInstancia();
+                $chavePixRepo = new ChavePixRepository($pdo);
+                $chavePixService = new ChavePixService($chavePixRepo);
+                $chavePixController = new ChavePixController($chavePixService);
+                $chavePixController->criar();
+                break;
+
+            case 'pix_excluir':
+                if (!AutenticacaoService::estaAutenticado()) {
+                    header('Location: /?rota=login');
+                    exit;
+                }
+                $pdo = Conexao::getInstancia();
+                $chavePixRepo = new ChavePixRepository($pdo);
+                $chavePixService = new ChavePixService($chavePixRepo);
+                $chavePixController = new ChavePixController($chavePixService);
+                $chavePixController->excluir();
                 break;
 
             default:

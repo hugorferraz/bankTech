@@ -23,7 +23,7 @@
         }
 
         //Lista todas as chaves Pix das contas
-        public function listarPorUsuarios(int $usuarioId) : array {
+        public function listarPorUsuario(int $usuarioId) : array {
             $sql = 'SELECT cp.id, cp.contas_id, co.nome_banco AS conta_nome, cp.tipo_chave, cp.chave FROM chaves_pix cp
                     INNER JOIN contas co ON co.id = cp.contas_id WHERE co.usuarios_id = :usuarios_id AND co.ativa = 1
                     ORDER BY co.nome_banco ASC, cp.tipo_chave ASC, cp.chave ASC';
