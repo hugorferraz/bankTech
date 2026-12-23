@@ -281,6 +281,18 @@
                 $cartaoController = new CartaoController($cartaoService);
                 $cartaoController->atualizarLimite();
                 break;
+            
+            case 'cartao_atualizar_configuracao':
+                if (!AutenticacaoService::estaAutenticado()) {
+                    header('Location: /?rota=login');
+                    exit;
+                }
+                $pdo = Conexao::getInstancia();
+                $cartaoRepo = new CartaoRepository($pdo);
+                $cartaoService = new CartaoService($cartaoRepo);
+                $cartaoController = new CartaoController($cartaoService);
+                $cartaoController->atualizarConfiguracao();
+                break;
                 
             case 'cartao_arquivar':
                 if (!AutenticacaoService::estaAutenticado()) {

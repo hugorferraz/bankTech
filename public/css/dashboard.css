@@ -392,3 +392,32 @@ h1, h2, h3, h4 { font-weight: 600; letter-spacing: -0.01em; margin: 0; }
     color: var(--pine); font-size: .8125rem; font-weight: 500;
 }
 .pix-add:hover, .pix-add:focus-visible { background: var(--pine-soft); border-color: var(--pine); }
+
+/* ==========================================================
+   Cartões: limite, fatura e informações
+   ========================================================== */
+.card-limit { grid-column: 1 / -1; margin-top: 14px; }
+.card-limit-head { display: flex; justify-content: space-between; gap: 12px; font-size: .8125rem; color: var(--muted); margin-bottom: 6px; }
+.card-limit-head strong { color: var(--ink); font-weight: 600; }
+
+/* <progress> evita style inline (compatível com CSP) */
+.limit-bar {
+    display: block; width: 100%; height: 8px; border: 0; border-radius: 4px;
+    background: var(--line-soft); color: var(--pine);
+    -webkit-appearance: none; appearance: none; overflow: hidden;
+}
+.limit-bar::-webkit-progress-bar { background: var(--line-soft); border-radius: 4px; }
+.limit-bar::-webkit-progress-value { background: var(--pine); border-radius: 4px; }
+.limit-bar::-moz-progress-bar { background: var(--pine); border-radius: 4px; }
+.limit-bar.is-warn { color: #C48A12; }
+.limit-bar.is-warn::-webkit-progress-value { background: #C48A12; }
+.limit-bar.is-warn::-moz-progress-bar { background: #C48A12; }
+.limit-bar.is-danger { color: var(--out); }
+.limit-bar.is-danger::-webkit-progress-value { background: var(--out); }
+.limit-bar.is-danger::-moz-progress-bar { background: var(--out); }
+
+.card-info { grid-column: 1 / -1; margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line-soft); }
+.kv-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 12px 16px; margin: 0; }
+.kv { min-width: 0; }
+.kv dt { font-size: .75rem; font-weight: 500; color: var(--muted); margin: 0 0 2px; }
+.kv dd { margin: 0; font-weight: 600; }

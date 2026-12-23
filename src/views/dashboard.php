@@ -66,6 +66,7 @@ foreach ($chavesPix as $p) {
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <meta name="theme-color" content="#0E3B36">
     <title>BankTech - Painel Financeiro</title>
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg">
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -217,7 +218,6 @@ foreach ($chavesPix as $p) {
                                 <div class="acc-pix">
                                     <span class="acc-pix-label">Chaves Pix</span>
                                     <ul class="pix-list">
-
                                         <?php foreach ($chavesConta as $pix): ?>
                                             <?php
                                                 $idPix       = (int) $pix['id'];
@@ -416,13 +416,31 @@ foreach ($chavesPix as $p) {
                         <?php foreach ($cartoes as $cartao): ?>
                             <?php
                                 $idCartao        = (int) $cartao['id'];
-                                $tipoCartaoLabel = $rotulosTiposCartao[$cartao['tipo']] ?? $cartao['tipo'];
-                                $limiteTotal     = $cartao['limite_total'] !== null ? (float) $cartao['limite_total'] : null;
-                                $classeTagTipo   = match ($cartao['tipo']) {
+                                $tipoCartao      = (string) $cartao['tipo'];
+                                $tipoCartaoLabel = $rotulosTiposCartao[$tipoCartao] ?? $tipoCartao;
+                                $temCredito      = in_array($tipoCartao, ['credito', 'ambos'], true);
+                                $classeTagTipo   = match ($tipoCartao) {
                                     'credito' => 'tag-brand',
                                     'ambos'   => 'tag-in',
                                     default   => '',
                                 };
+
+                                $limiteTotal   = $cartao['limite_total'] !== null ? (float) $cartao['limite_total'] : null;
+                                $temLimite     = $limiteTotal !== null && $limiteTotal > 0;
+                                $diaFechamento = !empty($cartao['dia_fechamento']) ? (int) $cartao['dia_fechamento'] : null;
+                                $diaVencimento = !empty($cartao['dia_vencimento']) ? (int) $cartao['dia_vencimento'] : null;
+
+                                // Opcionais: aparecem assim que o roteador enviar esses campos
+                                $limiteUsado = isset($cartao['limite_utilizado']) ? (float) $cartao['limite_utilizado'] : null;
+                                $faturaAtual = isset($cartao['fatura_atual']) ? (float) $cartao['fatura_atual'] : null;
+                                $qtdCompras  = isset($cartao['qtd_compras']) ? (int) $cartao['qtd_compras'] : null;
+
+                                $mostrarUso = $temLimite && $limiteUsado !== null;
+                                if ($mostrarUso) {
+                                    $pctUso     = min(100.0, max(0.0, $limiteUsado / $limiteTotal * 100));
+                                    $disponivel = $limiteTotal - $limiteUsado;
+                                    $estadoUso  = $pctUso >= 90 ? 'is-danger' : ($pctUso >= 70 ? 'is-warn' : '');
+                                }
                             ?>
                             <div class="item acc">
                                 <div>
@@ -433,9 +451,9 @@ foreach ($chavesPix as $p) {
                                 </div>
 
                                 <div class="money acc-money">
-                                    <?php if ($limiteTotal !== null && $limiteTotal > 0): ?>
+                                    <?php if ($temLimite): ?>
                                         Limite: R$ <?= number_format($limiteTotal, 2, ',', '.') ?>
-                                    <?php else: ?>
+                                    <?php elseif ($temCredito): ?>
                                         <span class="optional">Sem limite</span>
                                     <?php endif; ?>
                                 </div>
@@ -446,12 +464,53 @@ foreach ($chavesPix as $p) {
                                 </div>
                                 <div></div>
 
+                                <?php if ($mostrarUso): ?>
+                                    <div class="card-limit">
+                                        <div class="card-limit-head">
+                                            <span>Usado <strong>R$ <?= number_format($limiteUsado, 2, ',', '.') ?></strong></span>
+                                            <span>Disponível <strong>R$ <?= number_format($disponivel, 2, ',', '.') ?></strong></span>
+                                        </div>
+                                        <progress class="limit-bar <?= $estadoUso ?>" max="100" value="<?= round($pctUso, 1) ?>" aria-label="Limite utilizado"><?= round($pctUso) ?>%</progress>
+                                    </div>
+                                <?php endif; ?>
+
+                                <?php if ($temCredito || $faturaAtual !== null || $qtdCompras !== null): ?>
+                                    <div class="card-info">
+                                        <dl class="kv-grid">
+                                            <?php if ($temCredito): ?>
+                                                <div class="kv">
+                                                    <dt>Fechamento da fatura</dt>
+                                                    <dd><?= $diaFechamento !== null ? 'Dia ' . $diaFechamento : '<span class="optional">Não informado</span>' ?></dd>
+                                                </div>
+                                                <div class="kv">
+                                                    <dt>Vencimento da fatura</dt>
+                                                    <dd><?= $diaVencimento !== null ? 'Dia ' . $diaVencimento : '<span class="optional">Não informado</span>' ?></dd>
+                                                </div>
+                                            <?php endif; ?>
+
+                                            <?php if ($faturaAtual !== null): ?>
+                                                <div class="kv">
+                                                    <dt>Fatura atual</dt>
+                                                    <dd>R$ <?= number_format($faturaAtual, 2, ',', '.') ?></dd>
+                                                </div>
+                                            <?php endif; ?>
+
+                                            <?php if ($qtdCompras !== null): ?>
+                                                <div class="kv">
+                                                    <dt>Compras na fatura</dt>
+                                                    <dd><?= $qtdCompras ?></dd>
+                                                </div>
+                                            <?php endif; ?>
+                                        </dl>
+                                    </div>
+                                <?php endif; ?>
+
                                 <div class="item-actions">
                                     <button type="button"
                                             class="btn btn-quiet btn-sm"
                                             data-bs-toggle="modal"
                                             data-bs-target="#modalLimiteCartao<?= $idCartao ?>">
-                                        Editar limite
+                                        Configurar
                                     </button>
 
                                     <form action="/?rota=cartao_arquivar" method="POST"
@@ -507,7 +566,7 @@ foreach ($chavesPix as $p) {
                                     <input type="text" class="form-control" id="nome_cartao" name="nome_cartao" placeholder="Ex.: Hugo Ferraz" maxlength="100" required>
                                 </div>
 
-                                <div class="row g-3 mb-4">
+                                <div class="row g-3 mb-3">
                                     <div class="col-5">
                                         <label for="ultimos_digitos" class="form-label">4 dígitos finais</label>
                                         <input type="text" class="form-control" id="ultimos_digitos" name="ultimos_digitos" placeholder="1234" maxlength="4" inputmode="numeric" pattern="\d{4}" required>
@@ -515,6 +574,16 @@ foreach ($chavesPix as $p) {
                                     <div class="col-7">
                                         <label for="limite_total" class="form-label">Limite <span class="optional">(opcional)</span></label>
                                         <input type="text" class="form-control" id="limite_total" name="limite_total" placeholder="0,00" inputmode="decimal">
+                                    </div>
+                                </div>
+                                <div class="row g-3 mb-4">
+                                    <div class="col-6">
+                                        <label for="dia_fechamento" class="form-label">Dia de fechamento <span class="optional">(opc.)</span></label>
+                                        <input type="number" class="form-control" id="dia_fechamento" name="dia_fechamento" min="1" max="31" placeholder="Ex.: 25" inputmode="numeric">
+                                    </div>
+                                    <div class="col-6">
+                                        <label for="dia_vencimento" class="form-label">Dia de vencimento <span class="optional">(opc.)</span></label>
+                                        <input type="number" class="form-control" id="dia_vencimento" name="dia_vencimento" min="1" max="31" placeholder="Ex.: 5" inputmode="numeric">
                                     </div>
                                 </div>
 
@@ -526,7 +595,7 @@ foreach ($chavesPix as $p) {
             </div>
         </div>
 
-        <!-- Modais de limite dos cartões -->
+        <!-- Modais de configuração dos cartões -->
         <?php foreach ($cartoes as $cartao): ?>
             <?php
                 $idCartao    = (int) $cartao['id'];
@@ -535,10 +604,10 @@ foreach ($chavesPix as $p) {
             <div class="modal fade" id="modalLimiteCartao<?= $idCartao ?>" tabindex="-1" aria-hidden="true">
                 <div class="modal-dialog modal-dialog-centered">
                     <div class="modal-content">
-                        <form action="/?rota=cartao_atualizar_limite" method="POST" autocomplete="off">
+                        <form action="/?rota=cartao_atualizar_configuracao" method="POST" autocomplete="off">
                             <div class="modal-header">
                                 <h5 class="modal-title">
-                                    Limite <span class="optional">· <?= Seguranca::escapar($cartao['nome_cartao']) ?> •••• <?= Seguranca::escapar($cartao['ultimos_digitos']) ?></span>
+                                    Configurar cartão <span class="optional">· <?= Seguranca::escapar($cartao['nome_cartao']) ?> •••• <?= Seguranca::escapar($cartao['ultimos_digitos']) ?></span>
                                 </h5>
                                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
                             </div>
@@ -546,20 +615,53 @@ foreach ($chavesPix as $p) {
                                 <input type="hidden" name="csrf_token" value="<?= Seguranca::escapar($tokenCsrf) ?>">
                                 <input type="hidden" name="cartao_id" value="<?= $idCartao ?>">
 
-                                <label for="limite_cartao_<?= $idCartao ?>" class="form-label">
-                                    Novo limite total <span class="optional">(deixe vazio para sem limite)</span>
-                                </label>
-                                <input type="text"
-                                       class="form-control"
-                                       id="limite_cartao_<?= $idCartao ?>"
-                                       name="limite_total"
-                                       inputmode="decimal"
-                                       placeholder="0,00"
-                                       value="<?= $limiteTotal !== null ? number_format($limiteTotal, 2, ',', '.') : '' ?>">
+                                <div class="mb-3">
+                                    <label for="limite_cartao_<?= $idCartao ?>" class="form-label">
+                                        Limite total <span class="optional">(deixe vazio para sem limite)</span>
+                                    </label>
+                                    <input type="text"
+                                           class="form-control"
+                                           id="limite_cartao_<?= $idCartao ?>"
+                                           name="limite_total"
+                                           inputmode="decimal"
+                                           placeholder="0,00"
+                                           value="<?= $limiteTotal !== null ? number_format($limiteTotal, 2, ',', '.') : '' ?>">
+                                </div>
+
+                                <div class="row g-3">
+                                    <div class="col-6">
+                                        <label for="fechamento_cartao_<?= $idCartao ?>" class="form-label">
+                                            Dia de fechamento <span class="optional">(opcional)</span>
+                                        </label>
+                                        <input type="number"
+                                               class="form-control"
+                                               id="fechamento_cartao_<?= $idCartao ?>"
+                                               name="dia_fechamento"
+                                               min="1"
+                                               max="31"
+                                               inputmode="numeric"
+                                               placeholder="Ex.: 25"
+                                               value="<?= !empty($cartao['dia_fechamento']) ? (int) $cartao['dia_fechamento'] : '' ?>">
+                                    </div>
+                                    <div class="col-6">
+                                        <label for="vencimento_cartao_<?= $idCartao ?>" class="form-label">
+                                            Dia de vencimento <span class="optional">(opcional)</span>
+                                        </label>
+                                        <input type="number"
+                                               class="form-control"
+                                               id="vencimento_cartao_<?= $idCartao ?>"
+                                               name="dia_vencimento"
+                                               min="1"
+                                               max="31"
+                                               inputmode="numeric"
+                                               placeholder="Ex.: 5"
+                                               value="<?= !empty($cartao['dia_vencimento']) ? (int) $cartao['dia_vencimento'] : '' ?>">
+                                    </div>
+                                </div>
                             </div>
                             <div class="modal-footer">
                                 <button type="button" class="btn btn-quiet" data-bs-dismiss="modal">Cancelar</button>
-                                <button type="submit" class="btn btn-pine">Salvar limite</button>
+                                <button type="submit" class="btn btn-pine">Salvar alterações</button>
                             </div>
                         </form>
                     </div>
