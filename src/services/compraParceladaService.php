@@ -150,7 +150,7 @@
         }
 
         //Define o mês/dia da 1ª fatura com base no dia de fechamento e vencimento do cartão
-        private function calcularPrimeiroVencimento(DateTimeImmutable $dataCompra, ?int $diaFechamento, int $diaVencimento) : DateTimeImmutable {
+        private function calcularPrimeiroVencimento(DateTimeImmutable $dataCompra, ?int $diaFechamento, ?int $diaVencimento) : DateTimeImmutable {
             $ano = (int) $dataCompra->format('Y');
             $mes = (int) $dataCompra->format('m');
             $dia = (int) $dataCompra->format('d');
