@@ -1,6 +1,7 @@
 <?php
     declare(strict_types=1);
-    namespace BankTech\Controller;
+    namespace BankTech\Controllers;
+
     use BankTech\Security\Seguranca;
     use BankTech\Services\CompraParceladaService;
     use InvalidArgumentException;
@@ -82,7 +83,52 @@
             } catch (Throwable $e) {
                 $this->registrarLogErro('Erro ao pagar parcela.', $e);
                 $_SESSION['flash_erro'] = 'Ocorreu um erro interno ao dar baixa na parcela.';
-                $this->redirecionar('/?rota=dashboard#parcelas');   
+                $this->redirecionar('/?rota=dashboard#parcelas');
+
             }
+        }
+
+        //Exclui uma compra parcelada e todas as suas parcelas
+        public function excluir() : void {
+            if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+                $this->redirecionar('/?rota=dashboard#parcelas');
+            }
+
+            try {
+                $tokenCsrf = $_POST['csrf_token'] ?? null;
+                Seguranca::validarTokenCsrf(is_string($tokenCsrf) ? $tokenCsrf : null);
+
+                $compraId = filter_input(INPUT_POST, 'compra_id', FILTER_VALIDATE_INT);
+
+                if ($compraId === false | $compraId === null) {
+                    throw new InvalidArgumentException('Compra selecionada inválida.');
+                }
+
+                $this->compraParceladaService->excluirCompra($compraId);
+
+                $_SESSION['flash_sucesso'] = 'Compra parcelada excluída com sucesso!';
+                $this->redirecionar('/?rota=dashboard#parcelas');
+
+            } catch (InvalidArgumentException | RuntimeException $e) {
+                $_SESSION['flash_erro'] = $e->getMessage();
+                $this->redirecionar('/?rota=dashboard#parcelas');
+
+            } catch (Throwable $e) {
+                $this->registrarLogErro('Erro ao excluir compra parcelada.', $e);
+                $_SESSION['flash_erro'] = 'Ocorreu um erro interno ao excluir a compra parcelada.';
+                $this->redirecionar('/?rota=dashboard#parcelas');
+            }
+        }
+
+        private function registrarLogErro(string $contexto, Throwable $e) : void {
+            $logDir = dirname(__DIR__, 2) . '/logs';
+            if (is_dir($logDir)) {
+                error_log(sprintf("[%s] %s: %s em %s:%d\n", date('Y-m-d H:i:s'), $contexto, $e->getMessage(), $e->getFile(), $e->getLine()), 3, $logDir . '/app.log');
+            }
+        }
+
+        private function redirecionar(string $destino) : never {
+            header("Location: {$destino}");
+            exit;
         }
     }

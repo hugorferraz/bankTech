@@ -3,7 +3,7 @@
     namespace BankTech\Services;
     use BankTech\Repositories\CartaoRepository;
     use BankTech\Repositories\CompraParceladaRepository;
-    use DateTimeImuutable;
+    use DateTimeImmutable;
     use InvalidArgumentException;
     use RuntimeException;
 
@@ -19,7 +19,7 @@
                 throw new InvalidArgumentException('Selecione um cartão de crédito válido.');
             }
 
-            $cartao = $this->$cartaoRepository->buscarPorIdEUsuario($cartaoId, $usuarioId);
+            $cartao = $this->cartaoRepository->buscarPorIdEUsuario($cartaoId, $usuarioId);
             if ($cartao === null || (int) $cartao['ativa'] !== 1) {
                 throw new RuntimeException('Cartão não encontrado ou inativo.');
             }
@@ -124,9 +124,9 @@
         }
 
         //Gera o array de parcelas com divisão exata de centavos e datas de vencimento ajustadas
-        private function gerarParcelas(int $valorTotalCentavos, int $qtdParcelas, DateTimeImmutable $dataCompra, ?int $diaFechamento, int $diaVencimento) : array {
+        private function gerarParcelas(int $valorTotalCentavos, int $qtdParcelas, DateTimeImmutable $dataCompra, ?int $diaFechamento, ?int $diaVencimento) : array {
             $valorBaseCent = intdiv($valorTotalCentavos, $qtdParcelas);
-            $restoCent = $valorTotalCentavos % qtdParcelas;
+            $restoCent = $valorTotalCentavos % $qtdParcelas;
 
             $primeiroVencimento = $this->calcularPrimeiroVencimento($dataCompra, $diaFechamento, $diaVencimento);
             $diaAlvo = $diaVencimento ?? (int) $primeiroVencimento->format('d');

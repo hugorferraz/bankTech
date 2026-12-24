@@ -13,12 +13,14 @@ unset($_SESSION['flash_erro'], $_SESSION['flash_sucesso']);
 $tokenCsrf = Seguranca::gerarTokenCsrf();
 
 // As variáveis abaixo são fornecidas pelo roteador (public/index.php)
-$contas     = $contas ?? [];
-$saldoTotal = $saldoTotal ?? 0.0;
-$categorias = $categorias ?? [];
-$transacoes = $transacoes ?? [];
-$cartoes    = $cartoes ?? [];
-$chavesPix  = $chavesPix ?? [];
+$contas            = $contas ?? [];
+$saldoTotal        = $saldoTotal ?? 0.0;
+$categorias        = $categorias ?? [];
+$transacoes        = $transacoes ?? [];
+$cartoes           = $cartoes ?? [];
+$chavesPix         = $chavesPix ?? [];
+$comprasParceladas = $comprasParceladas ?? [];
+$parcelasPendentes = $parcelasPendentes ?? [];
 
 $hojeIso    = date('Y-m-d');
 
@@ -58,6 +60,21 @@ foreach ($chavesPix as $p) {
     $chave = isset($p['contas_id']) ? 'id:' . (int) $p['contas_id'] : 'nome:' . ($p['conta_nome'] ?? '');
     $chavesPorConta[$chave][] = $p;
 }
+
+// Limite utilizado por cartão (soma das parcelas pendentes)
+$limiteUsadoPorCartao = [];
+foreach ($parcelasPendentes as $pp) {
+    $idC = (int) ($pp['cartoes_credito_id'] ?? 0);
+    if ($idC > 0) {
+        $limiteUsadoPorCartao[$idC] = ($limiteUsadoPorCartao[$idC] ?? 0.0) + (float) $pp['valor'];
+    }
+}
+
+// Apenas cartões que aceitam crédito (para o select de nova compra parcelada)
+$cartoesCredito = array_filter(
+    $cartoes,
+    static fn(array $c): bool => in_array($c['tipo'] ?? '', ['credito', 'ambos'], true)
+);
 ?>
 <!DOCTYPE html>
 <html lang="pt-BR">
@@ -106,6 +123,7 @@ foreach ($chavesPix as $p) {
         <nav class="topnav" aria-label="Seções">
             <a href="#contas">Contas</a>
             <a href="#cartoes">Cartões</a>
+            <a href="#parcelas">Parcelas</a>
             <a href="#lancamentos">Lançamentos</a>
             <a href="#categorias">Categorias</a>
         </nav>
@@ -312,7 +330,7 @@ foreach ($chavesPix as $p) {
         <!-- Modais de edição de conta -->
         <?php foreach ($contas as $conta): ?>
             <?php
-                $idConta        = (int) $conta['id'];
+                $idConta = (int) $conta['id'];
             ?>
             <div class="modal fade" id="modalEditarConta<?= $idConta ?>" tabindex="-1" aria-hidden="true">
                 <div class="modal-dialog modal-dialog-centered modal-fullscreen-sm-down">
@@ -430,15 +448,14 @@ foreach ($chavesPix as $p) {
                                 $diaFechamento = !empty($cartao['dia_fechamento']) ? (int) $cartao['dia_fechamento'] : null;
                                 $diaVencimento = !empty($cartao['dia_vencimento']) ? (int) $cartao['dia_vencimento'] : null;
 
-                                // Opcionais: aparecem assim que o roteador enviar esses campos
-                                $limiteUsado = isset($cartao['limite_utilizado']) ? (float) $cartao['limite_utilizado'] : null;
+                                $limiteUsado = $limiteUsadoPorCartao[$idCartao] ?? (isset($cartao['limite_utilizado']) ? (float) $cartao['limite_utilizado'] : null);
                                 $faturaAtual = isset($cartao['fatura_atual']) ? (float) $cartao['fatura_atual'] : null;
                                 $qtdCompras  = isset($cartao['qtd_compras']) ? (int) $cartao['qtd_compras'] : null;
 
                                 $mostrarUso = $temLimite && $limiteUsado !== null;
                                 if ($mostrarUso) {
                                     $pctUso     = min(100.0, max(0.0, $limiteUsado / $limiteTotal * 100));
-                                    $disponivel = $limiteTotal - $limiteUsado;
+                                    $disponivel = max(0.0, $limiteTotal - $limiteUsado);
                                     $estadoUso  = $pctUso >= 90 ? 'is-danger' : ($pctUso >= 70 ? 'is-warn' : '');
                                 }
                             ?>
@@ -670,7 +687,188 @@ foreach ($chavesPix as $p) {
         <?php endforeach; ?>
     </section>
 
-    <!-- SEÇÃO 3: LANÇAMENTOS (RECEITAS, DESPESAS E TRANSFERÊNCIAS) -->
+    <!-- SEÇÃO 3: COMPRAS PARCELADAS E PARCELAS PENDENTES -->
+    <section id="parcelas" class="section">
+        <div class="row g-4">
+            <div class="col-lg-8">
+                <div class="section-head">
+                    <h2>Compras Parceladas</h2>
+                    <button type="button" class="btn btn-pine btn-sm d-lg-none" data-bs-toggle="offcanvas" data-bs-target="#sheetParcela">
+                        <svg class="ico ico-sm"><use href="#i-plus"/></svg> Nova compra
+                    </button>
+                </div>
+
+                <!-- Parcelas pendentes -->
+                <div class="panel mb-4">
+                    <h3 class="panel-title">Parcelas Pendentes</h3>
+                    <?php if (empty($parcelasPendentes)): ?>
+                        <div class="empty">
+                            <p>Nenhuma parcela pendente no momento.</p>
+                        </div>
+                    <?php else: ?>
+                        <?php foreach ($parcelasPendentes as $parcela): ?>
+                            <?php $idParcela = (int) $parcela['id']; ?>
+                            <div class="item tx">
+                                <span class="tx-mark is-out" aria-hidden="true">
+                                    <svg class="ico"><use href="#i-card"/></svg>
+                                </span>
+
+                                <div class="item-title">
+                                    <?= Seguranca::escapar($parcela['compra_descricao']) ?>
+                                    <span class="optional ms-1">(<?= (int) $parcela['numero_parcela'] ?>/<?= (int) $parcela['qtd_parcelas'] ?>)</span>
+                                </div>
+
+                                <div class="tx-money money neg">
+                                    - R$ <?= number_format((float) $parcela['valor'], 2, ',', '.') ?>
+                                </div>
+
+                                <div class="item-meta tx-meta">
+                                    <span class="tag tag-brand">
+                                        <?= Seguranca::escapar($parcela['nome_cartao'] ?? 'Cartão') ?>
+                                        <?= !empty($parcela['ultimos_digitos']) ? '•••• ' . Seguranca::escapar($parcela['ultimos_digitos']) : '' ?>
+                                    </span>
+                                    <span>Vence <?= date('d/m/Y', strtotime($parcela['data_vencimento'])) ?></span>
+                                </div>
+
+                                <div class="tx-status">
+                                    <span class="tag tag-warn">Pendente</span>
+                                </div>
+
+                                <div class="item-actions">
+                                    <form action="/?rota=parcela_pagar" method="POST">
+                                        <input type="hidden" name="csrf_token" value="<?= Seguranca::escapar($tokenCsrf) ?>">
+                                        <input type="hidden" name="parcela_id" value="<?= $idParcela ?>">
+                                        <button type="submit" class="btn btn-quiet-in btn-sm">Pagar</button>
+                                    </form>
+                                </div>
+                            </div>
+                        <?php endforeach; ?>
+                    <?php endif; ?>
+                </div>
+
+                <!-- Resumo das compras parceladas -->
+                <div class="panel">
+                    <h3 class="panel-title">Compras Registradas</h3>
+                    <?php if (empty($comprasParceladas)): ?>
+                        <div class="empty">
+                            <p>Nenhuma compra parcelada cadastrada. Use o formulário ao lado para lançar sua primeira compra no cartão.</p>
+                        </div>
+                    <?php else: ?>
+                        <?php foreach ($comprasParceladas as $compra): ?>
+                            <?php
+                                $idCompra       = (int) $compra['id'];
+                                $pagas          = (int) ($compra['parcelas_pagas'] ?? 0);
+                                $totalParcelas  = (int) ($compra['qtd_parcelas'] ?? 1);
+                                $saldoRestante  = (float) ($compra['saldo_restante'] ?? 0.0);
+                            ?>
+                            <div class="item acc">
+                                <div>
+                                    <div class="item-title"><?= Seguranca::escapar($compra['descricao']) ?></div>
+                                </div>
+
+                                <div class="money acc-money neg">
+                                    R$ <?= number_format((float) $compra['valor_total'], 2, ',', '.') ?>
+                                </div>
+
+                                <div class="item-meta d-flex flex-wrap align-items-center gap-2">
+                                    <span class="tag tag-brand">
+                                        <?= Seguranca::escapar($compra['nome_cartao'] ?? 'Cartão') ?>
+                                        <?= !empty($compra['ultimos_digitos']) ? '•••• ' . Seguranca::escapar($compra['ultimos_digitos']) : '' ?>
+                                    </span>
+                                    <?php if (!empty($compra['categoria_nome'])): ?>
+                                        <span class="tag"><?= Seguranca::escapar($compra['categoria_nome']) ?></span>
+                                    <?php endif; ?>
+                                    <span><?= date('d/m/Y', strtotime($compra['data_compra'])) ?></span>
+                                    <span><?= $pagas ?>/<?= $totalParcelas ?> paga(s)</span>
+                                    <span>Restante: R$ <?= number_format($saldoRestante, 2, ',', '.') ?></span>
+                                </div>
+                                <div></div>
+
+                                <div class="item-actions">
+                                    <form action="/?rota=compra_parcelada_excluir" method="POST"
+                                          data-confirm="Excluir esta compra parcelada e todas as suas parcelas?">
+                                        <input type="hidden" name="csrf_token" value="<?= Seguranca::escapar($tokenCsrf) ?>">
+                                        <input type="hidden" name="compra_id" value="<?= $idCompra ?>">
+                                        <button type="submit" class="btn btn-quiet-out btn-sm">Excluir</button>
+                                    </form>
+                                </div>
+                            </div>
+                        <?php endforeach; ?>
+                    <?php endif; ?>
+                </div>
+            </div>
+
+            <!-- Formulário de Nova Compra Parcelada -->
+            <div class="col-lg-4">
+                <div class="sticky-lg-col">
+                    <div class="sheet offcanvas-lg offcanvas-bottom" tabindex="-1" id="sheetParcela" aria-labelledby="sheetParcelaTitulo">
+                        <div class="offcanvas-header">
+                            <h5 class="offcanvas-title" id="sheetParcelaTitulo">Nova Compra Parcelada</h5>
+                            <button type="button" class="btn-close" data-bs-dismiss="offcanvas" data-bs-target="#sheetParcela" aria-label="Fechar"></button>
+                        </div>
+                        <div class="offcanvas-body sheet-body">
+                            <h3 class="panel-title d-none d-lg-block">Nova Compra Parcelada</h3>
+
+                            <form action="/?rota=compra_parcelada_criar" method="POST" autocomplete="off">
+                                <input type="hidden" name="csrf_token" value="<?= Seguranca::escapar($tokenCsrf) ?>">
+
+                                <div class="mb-3">
+                                    <label for="parcela_cartao_id" class="form-label">Cartão de Crédito</label>
+                                    <select class="form-select" id="parcela_cartao_id" name="cartoes_credito_id" required>
+                                        <option value="">Selecione um cartão...</option>
+                                        <?php foreach ($cartoesCredito as $cartao): ?>
+                                            <option value="<?= (int) $cartao['id'] ?>">
+                                                <?= Seguranca::escapar($cartao['nome_cartao']) ?> •••• <?= Seguranca::escapar($cartao['ultimos_digitos']) ?>
+                                            </option>
+                                        <?php endforeach; ?>
+                                    </select>
+                                </div>
+
+                                <div class="mb-3">
+                                    <label for="parcela_categoria_id" class="form-label">Categoria <span class="optional">(opcional)</span></label>
+                                    <select class="form-select" id="parcela_categoria_id" name="categorias_id">
+                                        <option value="">Sem categoria</option>
+                                        <?php foreach ($categorias as $cat): ?>
+                                            <?php if ($cat['tipo'] === 'despesa'): ?>
+                                                <option value="<?= (int) $cat['id'] ?>">
+                                                    <?= Seguranca::escapar($cat['descricao']) ?>
+                                                </option>
+                                            <?php endif; ?>
+                                        <?php endforeach; ?>
+                                    </select>
+                                </div>
+
+                                <div class="mb-3">
+                                    <label for="parcela_descricao" class="form-label">Descrição</label>
+                                    <input type="text" class="form-control" id="parcela_descricao" name="descricao" placeholder="Ex.: Notebook, Geladeira, Curso" maxlength="150" required>
+                                </div>
+
+                                <div class="row g-3 mb-3">
+                                    <div class="col-7">
+                                        <label for="parcela_valor_total" class="form-label">Valor Total (R$)</label>
+                                        <input type="text" class="form-control" id="parcela_valor_total" name="valor_total" placeholder="0,00" inputmode="decimal" required>
+                                    </div>
+                                    <div class="col-5">
+                                        <label for="parcela_qtd" class="form-label">Parcelas</label>
+                                        <input type="number" class="form-control" id="parcela_qtd" name="qtd_parcelas" min="1" max="120" value="2" inputmode="numeric" required>
+                                    </div>
+                                </div>
+
+                                <div class="mb-4">
+                                    <label for="parcela_data_compra" class="form-label">Data da Compra</label>
+                                    <input type="date" class="form-control" id="parcela_data_compra" name="data_compra" value="<?= $hojeIso ?>" required>
+                                </div>
+
+                                <button type="submit" class="btn btn-pine btn-lg-touch w-100">Registrar Compra</button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- SEÇÃO 4: LANÇAMENTOS (RECEITAS, DESPESAS E TRANSFERÊNCIAS) -->
     <section id="lancamentos" class="section">
         <div class="row g-4">
             <!-- Listagem de Lançamentos Recentes -->
@@ -850,7 +1048,7 @@ foreach ($chavesPix as $p) {
         </div>
     </section>
 
-    <!-- SEÇÃO 4: CATEGORIAS -->
+    <!-- SEÇÃO 5: CATEGORIAS -->
     <section id="categorias" class="section">
         <div class="row g-4">
             <!-- Listagem de Categorias Ativas -->

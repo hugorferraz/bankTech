@@ -31,6 +31,10 @@
     require_once dirname(__DIR__) . '/src/services/chavePixService.php';
     require_once dirname(__DIR__) . '/src/controllers/chavePixController.php';
 
+    require_once dirname(__DIR__) . '/src/repositories/compraParceladaRepository.php';
+    require_once dirname(__DIR__) . '/src/services/compraParceladaService.php';
+    require_once dirname(__DIR__) . '/src/controllers/compraParceladaController.php';
+
     use BankTech\Config\EnvLoader;
     use BankTech\DataBase\Conexao;
     use BankTech\Security\Seguranca;
@@ -58,6 +62,10 @@
     use BankTech\Repositories\ChavePixRepository;
     use BankTech\Services\ChavePixService;
     use BankTech\Controllers\ChavePixController;
+
+    use BankTech\Repositories\CompraParceladaRepository;
+    use BankTech\Services\CompraParceladaService;
+    use BankTech\Controllers\CompraParceladaController;
 
     try{
         //Ativa cabeçalhos HTTP e sessão blindada antes de tudo
@@ -125,12 +133,14 @@
                 $transacaoRepo = new TransacaoRepository($pdo);
                 $cartaoRepo = new CartaoRepository($pdo);
                 $chavePixRepo = new ChavePixRepository($pdo);
+                $compraParceladaRepo = new CompraParceladaRepository($pdo);
 
                 $contaService = new ContaService($contaRepo);
                 $categoriaService = new CategoriaService($categoriaRepo);
                 $transacaoService = new TransacaoService($transacaoRepo, $contaRepo, $categoriaRepo);
                 $cartaoService = new CartaoService($cartaoRepo);
                 $chavePixService = new ChavePixService($chavePixRepo);
+                $compraParceladaService = new CompraParceladaService($compraParceladaRepo, $cartaoRepo);
 
                 $contas = $contaService->listarMinhasContas();
                 $saldoTotal = $contaService->calcularSaldoTotal();
@@ -138,6 +148,8 @@
                 $transacoes = $transacaoService->listarMinhasTransacoes(25);
                 $cartoes = $cartaoService->listarMeusCartoes();
                 $chavesPix = $chavePixService->listarMinhasChaves();
+                $comprasParceladas = $compraParceladaService->listarMinhasCompras();
+                $parcelasPendentes = $compraParceladaService->listarMinhasParcelas('pendente');
 
                 require dirname(__DIR__) . '/src/views/dashboard.php';
                 break;
@@ -306,6 +318,45 @@
                 $cartaoController->arquivar();
                 break;
             
+            case 'compra_parcelada_criar':
+                 if (!AutenticacaoService::estaAutenticado()) {
+                    header('Location: /?rota=login');
+                    exit;
+                }
+                $pdo = Conexao::getInstancia();
+                $cartaoRepo = new CartaoRepository($pdo);
+                $compraParceladaRepo = new CompraParceladaRepository($pdo);
+                $compraParceladaService = new CompraParceladaService($compraParceladaRepo, $cartaoRepo);
+                $compraParceladaController = new CompraParceladaController($compraParceladaService);
+                $compraParceladaController->criar();
+                break;
+            
+            case 'parcela_pagar':
+                 if (!AutenticacaoService::estaAutenticado()) {
+                    header('Location: /?rota=login');
+                    exit;
+                }
+                $pdo = Conexao::getInstancia();
+                $cartaoRepo = new CartaoRepository($pdo);
+                $compraParceladaRepo = new CompraParceladaRepository($pdo);
+                $compraParceladaService = new CompraParceladaService($compraParceladaRepo, $cartaoRepo);
+                $compraParceladaController = new CompraParceladaController($compraParceladaService);
+                $compraParceladaController->pagarParcela();
+                break;
+            
+            case 'compra_parcelada_excluir':
+                 if (!AutenticacaoService::estaAutenticado()) {
+                    header('Location: /?rota=login');
+                    exit;
+                }
+                $pdo = Conexao::getInstancia();
+                $cartaoRepo = new CartaoRepository($pdo);
+                $compraParceladaRepo = new CompraParceladaRepository($pdo);
+                $compraParceladaService = new CompraParceladaService($compraParceladaRepo, $cartaoRepo);
+                $compraParceladaController = new CompraParceladaController($compraParceladaService);
+                $compraParceladaController->excluir();
+                break;
+
             case 'pix_criar':
                 if (!AutenticacaoService::estaAutenticado()) {
                     header('Location: /?rota=login');

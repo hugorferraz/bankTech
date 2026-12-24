@@ -9,7 +9,7 @@
 
         public function criarCompraComParcelas(int $usuarioId, int $cartaoId, ?int $categoriaId, string $descricao, string $valorTotal, int $qtdParcelas, string $dataCompra,
         array $parcelas) : int {
-            $this->pdo->beginInTransaction();
+            $this->pdo->beginTransaction();
 
             try {
                 $sqlCompra = 'INSERT INTO compras_parceladas (usuarios_id, cartoes_credito_id, categorias_id, descricao, valor_total, qtd_parcelas, data_compra)
@@ -31,7 +31,7 @@
                 $sqlParcela = 'INSERT INTO parcelas (compras_parceladas_id, numero_parcela, valor, data_vencimento, status)
                                VALUES (:compras_parceladas_id, :numero_parcela, :valor, :data_vencimento, \'pendente\')';
 
-                $smtParcela = $this->pdo->prepare($sqlParcela);
+                $stmtParcela = $this->pdo->prepare($sqlParcela);
 
                 foreach ($parcelas as $parcela) {
                     $stmtParcela->execute([
@@ -56,13 +56,13 @@
 
         //Soma o valor de todas as parcelas pendentes de um cartão
         public function somarParcelasPendentesPorCartao(int $cartaoId, int $usuarioId) : float {
-            $sql = 'SELECT COALESCE (SUM(p.valor), 0) AS total FROM parcelas p INNER JOIN compras_parceladas cp ON p.compras_parceladas_id
+            $sql = 'SELECT COALESCE (SUM(p.valor), 0) AS total FROM parcelas p INNER JOIN compras_parceladas cp ON cp.id = p.compras_parceladas_id
                     WHERE cp.cartoes_credito_id = :cartao_id AND cp.usuarios_id = :usuarios_id AND p.status = \'pendente\'';
             
             $stmt = $this->pdo->prepare($sql);
             $stmt->execute([
                 ':cartao_id' => $cartaoId,
-                ':ususarios_id' => $usuarioid,
+                ':usuarios_id' => $usuarioId,
             ]);
 
             return (float) $stmt->fetchColumn();
@@ -80,15 +80,15 @@
             $stmt = $this->pdo->prepare($sql);
             $stmt->execute([':usuarios_id' => $usuarioId]);
 
-            return $this->fetchAll(PDO::FETCH_ASSOC);
+            return $stmt->fetchAll(PDO::FETCH_ASSOC);
         }
 
         //Lista as parcelas de um usuário, podendo filtrar apenas as pendentes
         public function listarParcelasPorUsuario(int $usuarioId, ?string $status = null) : array {
-            $sql = 'SELECT p.id, p.compras_parcelas_id, cp.descricao AS compra_descricao, cp.qtd_parcelas, cp.cartoes_credito_id,
+            $sql = 'SELECT p.id, p.compras_parceladas_id, cp.descricao AS compra_descricao, cp.qtd_parcelas, cp.cartoes_credito_id,
                     c.nome_cartao, c.ultimos_digitos, p.numero_parcela, p.valor, p.data_vencimento, p.status, p.pago_em FROM parcelas p
                     INNER JOIN compras_parceladas cp ON cp.id = p.compras_parceladas_id LEFT JOIN cartoes c ON c.id = cp.cartoes_credito_id
-                    WHERE cp_usuarios_id = :usuarios_id';
+                    WHERE cp.usuarios_id = :usuarios_id';
             
             $params = [':usuarios_id' => $usuarioId];
 
